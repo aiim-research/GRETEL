@@ -387,6 +387,11 @@ class OnlineNNEdgeSelectorV2:
         self._evid_tot = [0, 0.0]
         self._evid_version = 0
         self._tried: dict[tuple, set] = {}
+        # fixed_scores (set by the search, per instance): mode -> (N, N) score of toggling each pair, used instead of
+        # the network's logits (every head the same), with the same acquisition, standardisation, temperatures,
+        # Plackett-Luce sampling, exploration floor and tabu. The data-driven order of the heuristic ablation
+        # (selector_mode "prior" of local_search_selection_net_v2.py). None: the network scores.
+        self.fixed_scores: dict[str, np.ndarray] | None = None
 
         self.rng = random.Random(seed)
         self.np_rng = np.random.default_rng(seed)
@@ -675,6 +680,9 @@ class OnlineNNEdgeSelectorV2:
         """(M, n_heads) logits."""
         if pairs.shape[0] == 0:
             return np.zeros((0, self.n_heads), dtype=np.float32)
+        if self.fixed_scores is not None:
+            s = np.asarray(self.fixed_scores[mode], dtype=np.float32)[pairs[:, 0], pairs[:, 1]]
+            return np.repeat(s[:, None], self.n_heads, axis=1)
         net = self.models[mode]
         net.eval()
         feats = self._pair_features(pairs, snap)

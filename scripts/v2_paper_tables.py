@@ -8,8 +8,9 @@ Writes, into OUT:
   feature cost and their sum, paper 1's GED, oracle calls, runtime, sparsity);
 * ``tablas.md``: per cell and arm the mean and standard deviation over the ten fold means (correct instances only),
   the paired comparisons up the ladder per cost component (relative difference of the means, 95 percent bootstrap
-  interval, Wilcoxon p with Holm across the 12 cells), paper 1's main table against the published one, and the
-  selector's pretraining reports.
+  interval, Wilcoxon p with Holm across the 12 cells), paper 1's main table against the published one, the
+  selector's pretraining reports, the stability table (section 5) and the ablations of step G (section 6: the 2 x 2
+  of search skeleton and edit space, the heuristic order, the attribute-free selector, the oracle transfer).
 
     python scripts/v2_paper_tables.py OUT [--results lab/output/results]
 """
@@ -36,12 +37,21 @@ PAPER1_COLORS = {"colors-3-s20": (92.96, 9.18, 82.96)}
 # (``dfs_dbs``) ran in arm E but stay out of the tables (they never edit features, and solve 7 to 100 % of instances).
 ARMS = [("DCEM", "dcm_dummy"), ("OBS", "dcm_obs"), ("RHC", "dcm_rhc"), ("bls_v0", "dcm_lcls-v0"), ("bls_v1-F", "dcm_lcls-v1-f"),
         ("control-F", "dcm_lcls-sel-v1-untrained-f"), ("selector_v1-F", "dcm_lcls-sel-v1-f"),
-        ("RHC-B", "dcm_rhc-b"), ("DBS", "dcm_dbs")]
+        ("RHC-B", "dcm_rhc-b"), ("DBS", "dcm_dbs"),
+        # step G (2026-12-03): bls_v1 = the selector skeleton with BLS's edit space (edges under the seven attribute
+        # strategies), bls_v0-F = BLS's skeleton with BLS-F's (edges and substitutions); prior-F = selector_v1-F ranking
+        # with DBS's type-pair prior; selector_v1-F-struct = the selector without node attributes; selector_v1-F-xo =
+        # the selector pretrained with the other oracle of the dataset; bls_v0-8 = bls_v0 with paper 1's eight
+        # attribute strategies (optional, only if it ran)
+        ("bls_v1", "dcm_lcls-v1"), ("bls_v0-F", "dcm_lcls-v0-f"), ("prior-F", "dcm_lcls-sel-v1-f-prior"),
+        ("selector_v1-F-struct", "dcm_lcls-sel-v1-f-struct"), ("selector_v1-F-xo", "dcm_lcls-sel-v1-f-xo"),
+        ("bls_v0-8", "dcm_lcls-v0-8")]
 # The three (cell, arm, fold) whose original run did not reproduce (arm D): the tables take the traced rerun ``-t``
 # instead, which is the reproducible one (arm E: the two deterministic repetitions of the AIDS fold equal it, 200/200).
 RERUN = {("aids", "control-F", 9), ("synthie", "selector_v1-F", 9), ("synthie-m70", "selector_v1-F", 2)}
-# The stability table (arm E): selector_v1-F with seeds 1 and 2 next to seed 0, each against bls_v1-F (seed 0).
-SEEDS = [("selector_v1-F", "dcm_lcls-sel-v1-f")]
+# The stability table (arm E, step G): selector_v1-F and bls_v1-F with seeds 1 and 2 next to seed 0; each seed of the
+# selector against bls_v1-F with the same seed, and against bls_v1-F at seed 0.
+SEEDS = [("selector_v1-F", "dcm_lcls-sel-v1-f"), ("bls_v1-F", "dcm_lcls-v1-f")]
 REF = ("bls_v1-F", "dcm_lcls-v1-f")
 KEYS = {"ok": "Correctness", "struct": "StructuralEditDistance", "feat": "MatchedFeatureDistance",
         "ged": "GraphEditDistance", "calls": "OracleCalls", "runtime": "Runtime", "sparsity": "Sparsity"}
@@ -57,6 +67,19 @@ PAIRS = [("bls_v0", "OBS", ["struct", "ged", "calls"]), ("bls_v0", "RHC", ["stru
          ("RHC-B", "bls_v1-F", ["struct", "feat", "total", "calls"]),
          ("RHC-B", "selector_v1-F", ["struct", "feat", "total", "calls"]),
          ("bls_v0", "DBS", ["struct", "ged", "calls"]), ("DBS", "OBS", ["struct", "ged", "calls"])]
+# Step G (2026-12-03), section 6: (title, A, B, keys); A/B - 1 as in section 2.
+FSTC = ["struct", "feat", "total", "calls"]
+G_PAIRS = [("3.1 Esqueleto con el espacio de LBS", "bls_v1", "bls_v0", FSTC),
+           ("3.1 Espacio con el esqueleto nuevo", "bls_v1-F", "bls_v1", FSTC),
+           ("3.1 Espacio con el esqueleto de LBS", "bls_v0-F", "bls_v0", FSTC),
+           ("3.1 Esqueleto con el espacio de LBS-F", "bls_v1-F", "bls_v0-F", FSTC),
+           ("3.2 Orden heurístico", "prior-F", "bls_v1-F", FSTC),
+           ("3.2 Orden heurístico", "prior-F", "selector_v1-F", FSTC),
+           ("3.3 Selector sin atributos", "selector_v1-F-struct", "selector_v1-F", FSTC),
+           ("3.3 Selector sin atributos", "selector_v1-F-struct", "bls_v1-F", FSTC),
+           ("3.4 Transferencia entre oráculos", "selector_v1-F-xo", "selector_v1-F", FSTC),
+           ("3.4 Transferencia entre oráculos", "selector_v1-F-xo", "bls_v1-F", FSTC),
+           ("2.1 bls_v0 con las ocho estrategias", "bls_v0-8", "bls_v0", FSTC)]
 
 
 def load(results: Path, scope: str) -> dict:
@@ -166,21 +189,24 @@ def main(argv=None):
     md += ["", "## 2. Comparaciones pareadas", "",
            "Diferencia relativa de las medias (A/B - 1), intervalo bootstrap al 95 % entre corchetes, y `*` si el Wilcoxon "
            "pareado sigue por debajo de 0,05 tras Holm sobre las celdas de la tabla. Instancias correctas en los dos brazos.", ""]
-    for a, b, keys in PAIRS:
+    def pair_table(a, b, keys, title=None):
         if not all(data[c][a] and data[c][b] for c in CELLS):
-            continue                     # an arm without results in some cell (arm E not imported yet)
+            return []                    # an arm without results in some cell (not imported yet)
         res = {k: {c: pair(data[c][a], data[c][b], k, rng) for c in CELLS} for k in keys}
         for k in keys:
             adj = holm([res[k][c]["p"] for c in CELLS])
             for c, p in zip(CELLS, adj):
                 res[k][c]["ph"] = p
-        md += [f"### {a} frente a {b}", "", "| Celda | " + " | ".join(keys) + " | gana/empata/pierde (total o S) |",
-               "|---|" + "---|" * (len(keys) + 1)]
+        out = [f"### {title + ': ' if title else ''}{a} frente a {b}", "",
+               "| Celda | " + " | ".join(keys) + " | gana/empata/pierde (total o S) |", "|---|" + "---|" * (len(keys) + 1)]
         for c in CELLS:
             row = [cell(res[k][c]) for k in keys]
             ref = res["total" if "total" in keys else "struct"][c]
-            md.append(f"| {c} | " + " | ".join(row) + f" | {ref['better']}/{ref['ties']}/{ref['worse']} |")
-        md.append("")
+            out.append(f"| {c} | " + " | ".join(row) + f" | {ref['better']}/{ref['ties']}/{ref['worse']} |")
+        return out + [""]
+
+    for a, b, keys in PAIRS:
+        md += pair_table(a, b, keys)
     md += ["## 3. Tabla principal del paper 1 (DCEM solo, con BLS = bls_v0, con OBS)", "",
            "Publicado: media de 10 folds del paper 1 (protocolo v1, con padding, GED estructural). v2: S y GED del "
            "protocolo nuevo, media ± desviación sobre los folds.", "",
@@ -212,27 +238,45 @@ def main(argv=None):
             md.append("| " + " | ".join(row) + " |")
     seeds = {(n, k): {c: data[c][n] if k == 0 else load(results, f"v2-{c}-sel_{sc}-s{k}") for c in CELLS}
              for n, sc in SEEDS for k in (0, 1, 2)}     # seed 0 is the fleet's run, with the RERUN folds
-    if any(seeds[(n, 1)][c] for n, _ in SEEDS for c in CELLS):
+    if any(seeds[(n, k)][c] for n, _ in SEEDS for k in (1, 2) for c in CELLS):
         md += ["", "## 5. Estabilidad frente a la semilla del minimizador (semillas 0, 1 y 2)", "",
-               "Total S + F medio por semilla (instancias correctas, los diez folds) y su media ± desviación entre "
-               "semillas. Diferencia relativa de cada semilla del selector frente a bls_v1-F (semilla 0): la "
-               "significación es Wilcoxon pareado con Holm sobre las celdas, como en la sección 2.", "",
-               "| Celda | Brazo | semilla 0 | semilla 1 | semilla 2 | media ± desv. |", "|---|---|---|---|---|---|"]
+               "Total S + F y llamadas medios por semilla (instancias correctas, los diez folds), y su media ± desviación "
+               "entre semillas. La semilla 0 es la de la flota (con los folds repetidos de `RERUN`).", "",
+               "| Celda | Brazo | total s0 | total s1 | total s2 | total media ± desv. | llamadas s0 | llamadas s1 | "
+               "llamadas s2 | llamadas media ± desv. |", "|---|---|---|---|---|---|---|---|---|---|"]
         for c in CELLS:
             for n, _ in SEEDS:
-                m = [np.mean([v["total"] for v in seeds[(n, k)][c].values() if v.get("ok", 0) >= 1]) if seeds[(n, k)][c]
-                     else float("nan") for k in (0, 1, 2)]
-                md.append(f"| {c} | {n} | " + " | ".join(f"{x:.2f}" for x in m) + f" | {np.nanmean(m):.2f} ± {np.nanstd(m):.2f} |")
-        md += ["", "| Celda | selector frente a bls_v1-F, semilla 0 | semilla 1 | semilla 2 |", "|---|---|---|---|"]
-        ref = {c: data[c][REF[0]] for c in CELLS}
-        res = {k: {c: pair(seeds[("selector_v1-F", k)][c], ref[c], "total", rng) if seeds[("selector_v1-F", k)][c] else None
-                   for c in CELLS} for k in (0, 1, 2)}
-        for k in (0, 1, 2):
-            ok = [c for c in CELLS if res[k][c]]
-            for c, p in zip(ok, holm([res[k][c]["p"] for c in ok])):
-                res[k][c]["ph"] = p
+                row = []
+                for key in ("total", "calls"):
+                    m = [np.mean([v[key] for v in seeds[(n, k)][c].values() if v.get("ok", 0) >= 1]) if seeds[(n, k)][c]
+                         else float("nan") for k in (0, 1, 2)]
+                    fmt = "{:.2f}" if key == "total" else "{:.0f}"
+                    row += [fmt.format(x) for x in m] + [f"{fmt.format(np.nanmean(m))} ± {fmt.format(np.nanstd(m))}"]
+                md.append(f"| {c} | {n} | " + " | ".join(row) + " |")
+        md += ["", "Diferencia relativa del total del selector frente a bls_v1-F, por semilla: con la misma semilla de "
+               "bls_v1-F y con su semilla 0. Wilcoxon pareado con Holm sobre las celdas, como en la sección 2.", "",
+               "| Celda | s0 frente a s0 | s1 frente a s1 | s2 frente a s2 | s1 frente a s0 | s2 frente a s0 |",
+               "|---|---|---|---|---|---|"]
+        combos = [(0, 0), (1, 1), (2, 2), (1, 0), (2, 0)]
+        res = {}
+        for ks, kr in combos:
+            sel, ref = seeds[("selector_v1-F", ks)], seeds[("bls_v1-F", kr)]
+            res[(ks, kr)] = {c: pair(sel[c], ref[c], "total", rng) if sel[c] and ref[c] else None for c in CELLS}
+            ok = [c for c in CELLS if res[(ks, kr)][c]]
+            for c, p in zip(ok, holm([res[(ks, kr)][c]["p"] for c in ok])):
+                res[(ks, kr)][c]["ph"] = p
         for c in CELLS:
-            md.append(f"| {c} | " + " | ".join(cell(res[k][c]) if res[k][c] else "" for k in (0, 1, 2)) + " |")
+            md.append(f"| {c} | " + " | ".join(cell(res[k][c]) if res[k][c] else "" for k in combos) + " |")
+    g = [t for t in (pair_table(a, b, keys, title) for title, a, b, keys in G_PAIRS) if t]
+    if g:
+        md += ["", "## 6. Ablaciones del paso G", "",
+               "Mismo formato que la sección 2. 3.1: el 2 x 2 de esqueleto de búsqueda (el de LBS, `bls_v0`, o el nuevo, "
+               "`bls_v1`) y espacio de ediciones (aristas con las siete estrategias de atributos de LBS, o aristas y "
+               "sustituciones de LBS-F, `-F`). 3.2: `prior-F` ordena las aristas de selector_v1-F con el prior por pares "
+               "de tipos de DBS en lugar de la red. 3.3: `selector_v1-F-struct` es el selector sin atributos de nodo. "
+               "3.4: `selector_v1-F-xo` usa el checkpoint preentrenado con el otro oráculo del mismo dataset.", ""]
+        for t in g:
+            md += t
     (out / f"tablas{suffix}.md").write_text("\n".join(md) + "\n")
     print(f"wrote {out / f'por_instancia{suffix}.csv'} and {out / f'tablas{suffix}.md'}")
 

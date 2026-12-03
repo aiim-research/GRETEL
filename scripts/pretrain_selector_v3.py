@@ -16,6 +16,11 @@ and drift reference, and carries a reservoir of the training examples as its rep
         --examples lab/output/selector_pretrain/proteins_v3_collect.pt \\
         --config lab/config/generate_minimize/proteins40/dce/dce-lcls-net-v3/generate_minimize0.jsonc \\
         --out models/pretrained/edge_selector_v3-pre_PROTEINS.pt
+
+When the config's minimizer has ``selector_node_features: false`` (the attribute-free ablation of the selector
+paper, 2026-12-03), every collected row is reduced to what that selector reads: the node vectors keep their last
+``len(node_metrics)`` entries (the structural metrics; the attributes come first), and the dot product and the
+norms are recomputed on them (``structural_only``). The same collections serve both selectors, with no new runs.
 """
 from __future__ import annotations
 
@@ -34,6 +39,19 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 from src.explainer.future.metaheuristic.Tagging.OnlineSelectorV2 import (  # noqa: E402
     MoveExample, OnlineNNEdgeSelectorV2)
+
+
+N_METRICS = 7          # the default node_metrics of local_search_selection_net_v2.py
+
+
+def structural_only(feats: torch.Tensor, k: int, m: int) -> torch.Tensor:
+    """A collected feature row [vu, vv, vu - vv, vu * vv, dot, |vu|, |vv|, |vu - vv|, struct] over node vectors of
+    k = attributes + m metrics -> the same layout over the m metrics alone (the last m entries of each node
+    vector), exactly what ``OnlineNNEdgeSelectorV2._pair_features`` computes from metric-only node vectors."""
+    d = k - m
+    vu, vv, diff, prod = (feats[:, i * k + d:(i + 1) * k] for i in range(4))
+    return torch.cat([vu, vv, diff, prod, prod.sum(1, keepdim=True), vu.norm(dim=1, keepdim=True),
+                      vv.norm(dim=1, keepdim=True), diff.norm(dim=1, keepdim=True), feats[:, 4 * k + 4:]], dim=1)
 
 
 def auc(scores: np.ndarray, pos: np.ndarray) -> float:
@@ -83,6 +101,15 @@ def main() -> int:
     par = conf["doe-triplets"][0]["explainer"]["parameters"]["minimizer"]["parameters"]
     kw = dict(par.get("selector", {}))
     kw.setdefault("seed", par.get("seed"))
+    structural = not par.get("selector_node_features", True)
+    if structural:
+        width = next(r for r in rows if "feats" in r)["feats"].shape[1]
+        k_full = (width - 4 - OnlineNNEdgeSelectorV2.STRUCT_DIM) // 4
+        m = len(par.get("node_metrics", [None] * N_METRICS))
+        for r in rows:
+            if "feats" in r:
+                r["feats"] = structural_only(r["feats"], k_full, m)
+        print(f"structural only: node vectors of {k_full} -> {m} (attributes dropped)")
     if kw.get("evidence_features"):
         # v4: the network also reads the within-instance evidence block stored with each example
         rows = [r for r in rows if "evid" in r]
@@ -103,6 +130,8 @@ def main() -> int:
     n_val = max(1, int(round(args.val_frac * len(instances))))
     val_inst = set(instances[:n_val])
     report = {"examples": len(rows), "instances": len(instances), "val_instances": sorted(val_inst), "modes": {}}
+    if structural:
+        report["structural_only"] = True
     print(f"{len(rows)} examples from {len(instances)} instances ({n_val} held out for validation), k={k}")
 
     for mode in ("remove", "add"):

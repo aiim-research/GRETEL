@@ -16,7 +16,10 @@ Writes ``trazas.md`` into OUT with three tables:
 3. convergence: mean E + F of the best solution after b minimizer calls, the median calls of the last improvement,
    and how often the selector reaches bls_v1-F's final cost earlier or later.
 
-It also checks that the traced runs reproduce the untraced ones, instance by instance.
+It also checks that the traced runs reproduce the untraced ones, instance by instance, and compares the deterministic
+repetitions of the folds that did not reproduce (arm E: AIDS control-F fold 9; step G: selector_v1-F on Synthie fold 9
+and Synthie-m70 fold 2). Step G's traced arms (prior-F, the heuristic order, and selector_v1-F-struct, the selector
+without node attributes) join tables 1 and 3; they are traced runs themselves, with no untraced twin.
 
     python scripts/v2_traces.py OUT [--logs lab/output/selector_logs] [--results lab/output/results]
 """
@@ -36,6 +39,12 @@ from v2_paper_tables import CELLS, load  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 ARMS = [("bls_v1-F", "v2-fm-v1-{c}-t", "lcls-v1-f"), ("control-F", "v2-fm-sel-v1-untrained-{c}-t", "lcls-sel-v1-untrained-f"),
         ("selector_v1-F", "v2-fm-sel-v1-{c}-t", "lcls-sel-v1-f")]
+# step G (2026-12-03): traced directly (name, trace tag, scope suffix)
+G_ARMS = [("prior-F", "v2-fm-sel-v1-{c}-prior", "lcls-sel-v1-f-prior"),
+          ("selector_v1-F-struct", "v2-fm-sel-v1-{c}-struct", "lcls-sel-v1-f-struct")]
+ALL_ARMS = ARMS + G_ARMS
+# the deterministic repetitions: (cell, scope suffix of the arm, fold)
+DETERMINISTIC = [("aids", "lcls-sel-v1-untrained-f", 9), ("synthie", "lcls-sel-v1-f", 9), ("synthie-m70", "lcls-sel-v1-f", 2)]
 BUDGETS = [25, 50, 100, 200, 400]
 
 
@@ -66,7 +75,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     logs, results = Path(args.logs), Path(args.results)
-    T = {(c, a): read_traces(logs, tag.format(c=c)) for c in CELLS for a, tag, _ in ARMS}
+    T = {(c, a): read_traces(logs, tag.format(c=c)) for c in CELLS for a, tag, _ in ALL_ARMS}
 
     md = ["# Trazas del brazo D: bls_v1-F, control-F y selector_v1-F, 12 celdas clásicas, folds 0 a 9", "",
           "Generado por `scripts/v2_traces.py` (GRETEL). E = aristas editadas, Sub = sustituciones de features, "
@@ -89,12 +98,16 @@ def main(argv=None):
             md.append(f"| {c} | " + " | ".join(row) + " |")
     else:
         md.append("(sin resultados `-t` en --results)")
-    # Arm E: the AIDS control-F fold 9 (the one that did not reproduce) twice with deterministic PyTorch on one thread
-    det = {k: load(results, f"v2-aids-sel_dcm_lcls-sel-v1-untrained-f{k}") for k in ("", "-t", "-d1", "-d2")}
-    if det["-d1"] and det["-d2"]:
+    # Arm E and step G: each fold that did not reproduce, twice with deterministic PyTorch on one thread
+    for d_cell, d_scope, d_fold in DETERMINISTIC:
+        det = {k: load(results, f"v2-{d_cell}-sel_dcm_{d_scope}{k}") for k in ("", "-t", "-d1", "-d2")}
+        if not (det["-d1"] and det["-d2"]):
+            continue
         same = lambda a, b: (sum(all(abs(a[k].get(m, 0) - b[k].get(m, 0)) <= 1e-6 for m in ("struct", "feat", "calls"))
-                                 for k in set(a) & set(b) if k[0] == 9), len([k for k in set(a) & set(b) if k[0] == 9]))
-        md += ["", "Repeticiones deterministas (brazo E): control-F en AIDS, fold 9, con los algoritmos deterministas de "
+                                 for k in set(a) & set(b) if k[0] == d_fold),
+                             len([k for k in set(a) & set(b) if k[0] == d_fold]))
+        arm = next(a for a, _, sc in ARMS if sc == d_scope)
+        md += ["", f"Repeticiones deterministas: {arm} en {d_cell}, fold {d_fold}, con los algoritmos deterministas de "
                "PyTorch y un solo hilo. Instancias idénticas en S, F y llamadas.", "",
                "| Par | idénticas |", "|---|---|"]
         for a, b in (("-d1", "-d2"), ("-d1", ""), ("-d1", "-t"), ("", "-t")):
@@ -107,7 +120,7 @@ def main(argv=None):
            "| Celda | Brazo | E inicial | Sub inicial | F inicial | E final | Sub final | E + Sub final | F final | F/Sub | "
            "rendimiento | llamadas |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for c in CELLS:
-        for a, _, _ in ARMS:
+        for a, _, _ in ALL_ARMS:
             rows = list(T[(c, a)].values())
             if not rows:
                 continue
@@ -141,7 +154,7 @@ def main(argv=None):
            "| Celda | Brazo | " + " | ".join(f"b = {b}" for b in BUDGETS) + " | última mejora |",
            "|---|---|" + "---|" * (len(BUDGETS) + 1)]
     for c in CELLS:
-        for a, _, _ in ARMS:
+        for a, _, _ in ALL_ARMS:
             rows = list(T[(c, a)].values())
             if not rows:
                 continue

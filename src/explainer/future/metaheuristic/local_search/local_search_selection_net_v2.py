@@ -29,6 +29,17 @@ the selector is fed and queried (see ``Tagging/OnlineSelectorV2.py``):
   overshoot) uniformly at random, at the rate of their share of the joint pool, and never reach the
   selector's examples, so with ``selector_mode: "random"`` the search is BLS-F's on this skeleton. No
   global attribute methods (``attributed`` is ignored).
+* ``selector_mode: "prior"`` (the heuristic-order ablation of the selector paper, 2026-12-03) ranks the edges with
+  a fixed data-driven score instead of the network: DBS's type-pair prior (``prior_order``: ``node_type`` and
+  ``normalize``, as in DBS; src/explainer/future/utils/data_driven_priors.py), w(i, j) = D⁺ - D⁻ of the types of
+  i and j where the input has the edge and D⁻ - D⁺ where it has not, i.e. how much toggling the pair moves the
+  graph away from the input's class in the fold's training graphs. An addition to the solution toggles the pair
+  (score w), a removal undoes the toggle (score -w), so both orders try first what the prior expects to keep the
+  counterfactual. The scores go through the selector's own acquisition (standardisation, sweep and sample
+  temperatures, Plackett-Luce sampling, exploration floor, tabu); no learning, no checkpoint.
+* ``selector_node_features: false`` (opt-in) feeds the selector the seven structural node metrics only, without
+  the node's attributes (the attribute-free ablation; its checkpoints come from the same collections with the
+  attribute columns dropped, ``scripts/pretrain_selector_v3.py --structural``).
 """
 
 from __future__ import annotations
@@ -135,7 +146,13 @@ class LocalSearch(ExplanationMinimizer):
             set_deterministic()
 
         # v2 knobs
-        self.selector_mode = p.get('selector_mode', 'learned')          # learned | frozen | random
+        self.selector_mode = p.get('selector_mode', 'learned')          # learned | frozen | random | prior
+        if self.selector_mode not in ('learned', 'frozen', 'random', 'prior'):
+            raise ValueError(f"unknown selector_mode {self.selector_mode!r}")
+        self.prior_order = p.get('prior_order')                          # selector_mode "prior": DBS's type-pair prior
+        if self.selector_mode == 'prior' and not self.prior_order:
+            raise ValueError('selector_mode "prior" needs prior_order (node_type, normalize)')
+        self.selector_node_features = bool(p.get('selector_node_features', True))
         self.dense_reward = bool(p.get('dense_reward', True))
         self.flush_every = int(p.get('flush_every', 10))
         self.p_neg_keep = float(p.get('p_neg_keep', 0.3))               # multi-edge failures kept for BCE
@@ -260,7 +277,7 @@ class LocalSearch(ExplanationMinimizer):
 
         self.size_ema = {"remove": 1.0, "add": 1.0}
         self.learning = (self.selector_mode == 'learned')                 # updates and saves the selector
-        self.use_model = self.selector_mode in ('learned', 'frozen')     # proposals come from the network
+        self.use_model = self.selector_mode in ('learned', 'frozen', 'prior')   # proposals come from scores
 
     # ------------------------------------------------------------------ entry
 
@@ -280,7 +297,10 @@ class LocalSearch(ExplanationMinimizer):
         node_features = np.asarray(instance.node_features, dtype=np.float32)
         if node_features.ndim == 1:
             node_features = node_features.reshape(self.N, -1)
-        total_features = np.concatenate((node_features, metrics_features), axis=1).astype(np.float32)
+        if self.selector_node_features:
+            total_features = np.concatenate((node_features, metrics_features), axis=1).astype(np.float32)
+        else:
+            total_features = np.asarray(metrics_features, dtype=np.float32)   # the structural metrics only
         k = total_features.shape[1]
 
         min_ctf = explaination.counterfactual_instances[0]
@@ -361,6 +381,16 @@ class LocalSearch(ExplanationMinimizer):
             kw["acquisition"] = "random"
             kw["exploration_prob"] = 0.0
             return OnlineNNEdgeSelectorV2(k=k, **kw)
+        if self.selector_mode == 'prior':
+            # the fixed data-driven order: an untrained selector whose scores are the type-pair prior of this input
+            from src.explainer.future.utils.data_driven_priors import prior_weights
+            sel = self._fresh_selector(k, kw)
+            params = {"prior": "type_pair", **self.prior_order}
+            w = prior_weights(self.dataset, self.G, self.M.initial, params,
+                              self.local_config['parameters'].get('fold_id', -1))
+            w = np.asarray(w, dtype=np.float32)
+            sel.fixed_scores = {"add": w, "remove": -w}
+            return sel
         if self.selector_mode == 'frozen':
             if self.init_checkpoint:
                 return OnlineNNEdgeSelectorV2.load(self.init_checkpoint, overrides=kw, apply_shrink_perturb=False)

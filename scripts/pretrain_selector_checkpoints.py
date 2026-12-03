@@ -16,6 +16,9 @@ checkpoints in ``models/pretrained/v2/``, settings from the v2 selector_v1 confi
 checkpoints ``edge_selector_sel2f-pre_<cell>-f<c>.pt``, settings from the ``dce-lcls-sel-v1-f`` configs.
 ``--dcem`` (with ``--features``): the same arms on DCEM seeds (phase 1, 2026-11-08), collections
 ``<cell>_collect2fm-f<c>.pt``, checkpoints ``edge_selector_sel2fm-pre_<cell>-f<c>.pt``, settings from ``dcm-lcls-sel-v1-f``.
+``--structural`` (with ``--dcem``, step G of docs/v2/RUNS.md, 2026-12-03): the attribute-free selector, from the same
+collections with the attribute columns dropped (``pretrain_selector_v3.py``, ``selector_node_features: false``),
+checkpoints ``edge_selector_sel2fm-struct-pre_<cell>-f<c>.pt``, settings from ``dcm-lcls-sel-v1-f-struct``.
 """
 from __future__ import annotations
 
@@ -35,17 +38,22 @@ def main() -> int:
     ap.add_argument("--v2", action="store_true", help="protocol v2 collections, checkpoints and configs")
     ap.add_argument("--features", action="store_true", help="the arms with BLS-F substitutions (protocol v2 only)")
     ap.add_argument("--dcem", action="store_true", help="the BLS-F arms on DCEM seeds (needs --features)")
+    ap.add_argument("--structural", action="store_true", help="the attribute-free selector of step G (needs --dcem)")
     args = ap.parse_args()
     if args.features and not args.v2:
         ap.error("--features needs --v2")
     if args.dcem and not args.features:
         ap.error("--dcem needs --features")
+    if args.structural and not args.dcem:
+        ap.error("--structural needs --dcem")
     collect_name, ckpt_prefix, sel1, gen = COLLECT_NAME, CKPT_PREFIX, SEL1, "dce"
     if args.features:
         collect_name, ckpt_prefix, sel1 = COLLECT_NAME + "f", CKPT_PREFIX.replace("sel2-pre", "sel2f-pre"), SEL1 + "-f"
     if args.dcem:
         collect_name, ckpt_prefix, sel1, gen = COLLECT_NAME + "fm", CKPT_PREFIX.replace("sel2-pre", "sel2fm-pre"), \
             SEL1.replace("dce-", "dcm-", 1) + "-f", "dcm"
+    if args.structural:
+        ckpt_prefix, sel1 = ckpt_prefix.replace("sel2fm-pre", "sel2fm-struct-pre"), sel1 + "-struct"
     sub = "v2/" if args.v2 else ""
     tree = "lab/config/v2/generate_minimize" if args.v2 else "lab/config/generate_minimize"
     built, waiting = 0, []

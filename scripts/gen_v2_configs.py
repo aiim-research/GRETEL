@@ -51,7 +51,18 @@ DBS on the DCEM seeds (``dcm-dbs``), OFS with obs (``ofs/ofs-obs``, the coupled 
 DDBS (``dfs/dfs-dbs``, their data-driven one). DFS and DBS use the type-pair prior (edges counted by the types of
 their endpoints over the fold's training graphs, ``NODE_TYPES``), which runs on graphs of any size; the index
 prior stays for the fixed-size datasets of v1. Also the deterministic twins of the AIDS control-F fold 9 (``-d1``,
-``-d2``) and the seed twins of bls_v1-F and selector_v1-F (``-s1``, ``-s2``, the stability table).
+``-d2``) and the seed twins of selector_v1-F (``-s1``, ``-s2``, the stability table).
+
+Step G, the last batch of the selector paper (2026-12-03, ``docs/v2/RUNS.md``), on its 12 classic cells (``G_TWINS``):
+the seed twins of bls_v1-F (``dcm-lcls-v1-f-s1``, ``-s2``); the deterministic twins of the selector_v1-F folds that did
+not reproduce (Synthie fold 9, Synthie-m70 fold 2); the 2 x 2 of search skeleton and edit space, bls_v1 (``dcm-lcls-v1``:
+the selector skeleton with BLS's edit space, edge edits under its seven attribute strategies, no substitutions) and
+bls_v0-F (``dcm-lcls-v0-f``: BLS's skeleton with BLS-F's edit space); the heuristic order (``dcm-lcls-sel-v1-f-prior``:
+selector_v1-F ranking with DBS's type-pair prior instead of the network, traced); the attribute-free selector
+(``dcm-lcls-sel-v1-f-struct``: node vectors of the seven structural metrics, checkpoints ``sel2fm-struct-pre``,
+traced); the oracle transfer (``dcm-lcls-sel-v1-f-xo``: the checkpoint pretrained with the other oracle of the same
+dataset); and, to run only on Rodrigo's approval, bls_v0 with the eight attribute strategies paper 1 describes
+(``dcm-lcls-v0-8``).
 
 Configs that use a fixed-size explainer are skipped and listed. The run order is decided later; this only
 writes the configs and ``docs/v2/CONFIGS.md``, the index.
@@ -364,8 +375,60 @@ def suffix_twin(rel: str, data: dict, suffix: str, **params) -> tuple[str, dict]
 # Arm E: the fold of arm D whose control-F run did not reproduce (AIDS, fold 9), twice with deterministic PyTorch on
 # one thread; and selector_v1-F with seeds 1 and 2 on the 12 classic cells (the stability table; the selector only,
 # decided 2026-11-17: its seed 0 is the fleet's run, and bls_v1-F stays at seed 0 as the reference).
-DETERMINISTIC = ("aids", "dcm-lcls-sel-v1-untrained-f", 9)
-SEED_TWINS = ("dcm-lcls-sel-v1-f",)
+# Step G (2026-12-03): the same deterministic repetitions for the two selector_v1-F folds that did not reproduce, and
+# bls_v1-F with seeds 1 and 2 too, so that each seed of the selector meets the same seed of bls_v1-F.
+DETERMINISTIC = {("aids", "dcm-lcls-sel-v1-untrained-f", 9), ("synthie", "dcm-lcls-sel-v1-f", 9),
+                 ("synthie-m70", "dcm-lcls-sel-v1-f", 2)}
+SEED_TWINS = ("dcm-lcls-sel-v1-f", "dcm-lcls-v1-f")
+
+
+def classic(cell: str) -> bool:
+    """The selector paper's 12 classic cells (six datasets, each with its margin oracle)."""
+    return not cell.startswith(("tri-", "colors-3"))
+
+
+# Step G, the ablations (2026-12-03). Paper 1's eight attribute strategies, in its order (identity, average smoothing,
+# average smoothing with disconnection, weighted smoothing, Laplacian regularisation, feature aggregation, heat-kernel
+# and random-walk diffusion): the published text lists eight, bls_v0 runs seven (the one with disconnection missing).
+SEVEN_METHODS = ["identity", "average_smoothing", "weighted_smoothing", "laplacian_regularization", "feature_aggregation",
+                 "heat_kernel_diffusion", "random_walk_diffusion"]      # bls_v0's (its configs list them)
+EIGHT_METHODS = ["identity", "average_smoothing", "average_smoothing_zero", "weighted_smoothing",
+                 "laplacian_regularization", "feature_aggregation", "heat_kernel_diffusion", "random_walk_diffusion"]
+
+
+def g_twins(target: str, data: dict) -> list[tuple[str, dict]]:
+    """The step-G twins of a DCEM config of a classic cell (see the module docstring); [] for any other config."""
+    parts = Path(target).parts
+    cell, variant = parts[4].removesuffix("-sel"), parts[-2]
+    if not classic(cell):
+        return []
+    out = []
+    if variant == "dcm-lcls-v1-f":
+        # bls_v1: the same skeleton with BLS's edit space (attributed, the seven strategies of bls_v0), no substitutions
+        d = json.loads(json.dumps(data))
+        par = d["doe-triplets"][0]["explainer"]["parameters"]["minimizer"]["parameters"]
+        par.pop("feature_substitutions")
+        par["attributed"] = True
+        par["attribute_methods"] = SEVEN_METHODS
+        par["model_tag"] = par["model_tag"].replace(PREFIX + "fm-", PREFIX + "m-", 1)
+        d["experiment"]["scope"] = d["experiment"]["scope"].removesuffix("-f")
+        out.append((str(Path(*parts[:-2], "dcm-lcls-v1", parts[-1])), d))
+    elif variant == "dcm-lcls-sel-v1-f":
+        prior = suffix_twin(target, data, "-prior", selector_mode="prior", trace=True,
+                            prior_order={"node_type": node_type(cell), "normalize": True})
+        prior[1]["doe-triplets"][0]["explainer"]["parameters"]["minimizer"]["parameters"].pop("init_checkpoint")
+        ckpt = data["doe-triplets"][0]["explainer"]["parameters"]["minimizer"]["parameters"]["init_checkpoint"]
+        other = cell.removesuffix("-m70") if cell.endswith("-m70") else cell + "-m70"
+        out += [prior,
+                suffix_twin(target, data, "-struct", selector_node_features=False, trace=True,
+                            init_checkpoint=ckpt.replace("sel2fm-pre_", "sel2fm-struct-pre_")),
+                suffix_twin(target, data, "-xo", init_checkpoint=ckpt.replace(f"sel2fm-pre_{cell}-f", f"sel2fm-pre_{other}-f"))]
+    elif variant == "dcm-lcls-v0":
+        d = json.loads(json.dumps(data))
+        d["doe-triplets"][0]["explainer"]["parameters"]["minimizer"]["parameters"]["attribute_methods"] = EIGHT_METHODS
+        d["experiment"]["scope"] += "-8"
+        out.append((str(Path(*parts[:-2], "dcm-lcls-v0-8", parts[-1])), d))
+    return out
 
 
 def paper1_configs() -> list[str]:
@@ -399,6 +462,15 @@ def main() -> int:
     transformer = Transformer()
     families = {"paper1": paper1_configs(), "selector": selector_configs()}
     written, skipped, rows = {}, Counter(), []
+
+    def emit(target: str, data: dict, what: str, rel: str, family: str) -> None:
+        out = REPO / target
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(f"// Protocol v2 {what}, generated by scripts/gen_v2_configs.py from {rel}: do not edit.\n"
+                       + json.dumps(data, indent=4) + "\n")
+        written[target] = family
+        tp = Path(target).parts
+        rows.append((family, tp[4], tp[5], tp[6]))
     for family, configs in families.items():
         for rel in configs:
             raw = (REPO / rel).read_text()
@@ -445,6 +517,8 @@ def main() -> int:
                     written[d_target] = family
                     dp = Path(d_target).parts
                     rows.append((family, dp[4], dp[5], dp[6]))
+                    for g_target, g_data in g_twins(d_target, d_data):        # step G (2026-12-03)
+                        emit(g_target, g_data, "step G twin of the selector paper", rel, family)
                 # arm E (2026-11-15): DBS on the DCEM seeds, OFS with obs and DDBS, with the type-pair prior
                 e_cell = Path(target).parts[4].removesuffix("-sel")
                 if Path(target).parts[-2] == "dce-lcls-v0" and e_cell.startswith(E_DATASETS):
@@ -468,6 +542,9 @@ def main() -> int:
                 written[f_target] = family
                 fp = Path(f_target).parts
                 rows.append((family, fp[4], fp[5], fp[6]))
+                # step G (2026-12-03): bls_v0-F, BLS's skeleton with BLS-F's edit space, on DCEM in the classic cells
+                if Path(f_target).parts[-2] == "dce-lcls-v0-f" and classic(Path(f_target).parts[4].removesuffix("-sel")):
+                    emit(*dcem_twin(f_target, f_data), "step G DCEM arm of the selector paper", rel, family)
                 if Path(f_target).parts[-2] in DCEM_FROM_F:
                     d_target, d_data = dcem_twin(f_target, f_data)
                     d_out = REPO / d_target
@@ -480,7 +557,7 @@ def main() -> int:
                     twins = []
                     d_cell, d_var = Path(d_target).parts[4].removesuffix("-sel"), Path(d_target).parts[-2]
                     d_fold = int(Path(d_target).stem.removeprefix("generate_minimize"))
-                    if (d_cell, d_var, d_fold) == DETERMINISTIC:
+                    if (d_cell, d_var, d_fold) in DETERMINISTIC:
                         twins += [suffix_twin(d_target, d_data, f"-d{k}", deterministic=True) for k in (1, 2)]
                     if d_var in SEED_TWINS and not d_cell.startswith(("tri-", "colors-3")):
                         twins += [suffix_twin(d_target, d_data, f"-s{k}", seed=k) for k in (1, 2)]
@@ -493,6 +570,8 @@ def main() -> int:
                         written[x_target] = family
                         xp = Path(x_target).parts
                         rows.append((family, xp[4], xp[5], xp[6]))
+                    for g_target, g_data in g_twins(d_target, d_data):        # step G (2026-12-03)
+                        emit(g_target, g_data, "step G twin of the selector paper", rel, family)
                     if Path(d_target).parts[-2] in TRACED:
                         t_target, t_data = traced(d_target, d_data)
                         t_out = REPO / t_target
