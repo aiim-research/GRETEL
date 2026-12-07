@@ -1,5 +1,7 @@
 # Plan: Recourse under two oracles (BBBP), from 6 December 2026
 
+**Scope: BBBP fold 0 only** (the 102 molecules every cell of the narrative paper uses). Nothing in this plan runs other folds or the whole dataset, in either track: the pairs passes, the matrix runs and the subagent replication all stay on fold 0.
+
 Self-contained plan for a session that picks this up without the conversation that produced it. The evidence and the numbers are in `EXPERIMENTS.md`, section 15. The PhD repository (`~/projects/phd`, a sibling of this one) holds the reports of the same day in `tareas/task-B3/` (the ceiling, the descriptor oracle and the internal control with Claude models) and in tasks B2, B4, E4 and A1.
 
 ## 1. The question
@@ -99,13 +101,12 @@ Measured on 6 December (tokens reported by the workflows, batches of five): a na
 | Opus only, blind domain only (2 judgements) | 40 000 |
 | Opus only, blind and full domain (4 judgements) | 58 000 |
 
-| Scope | Molecule-oracle pairs | 3 narrators, blind | 3 narrators, both | Opus, blind | Opus, both |
+| Scope (fold 0 only) | Molecule-oracle pairs | 3 narrators, blind | 3 narrators, both | Opus, blind | Opus, both |
 |---|---|---|---|---|---|
-| Fold 0, the paper's sample (102 molecules, both oracles) | 204 | 17 M | 25 M | 8 M | 12 M |
-| Fold 0, molecules eligible in both oracles (77) | 154 | 13 M | 19 M | 6 M | 9 M |
-| All of BBBP (2039 molecules, 20 folds) | 4078 | 344 M | 491 M | 162 M | 236 M |
+| All of fold 0 (102 molecules, both oracles) | 204 | 17 M | 25 M | 8 M | 12 M |
+| Fold 0, molecules eligible in both oracles (77, what `select --n 77` takes) | 154 | 13 M | 19 M | 6 M | 9 M |
 
-The 30 molecules of 6 December can be subtracted (60 pairs, already narrated by the three models and judged both ways with Opus). All of BBBP would also need the pairs pass and the oracles on the other 19 folds (CPU, no tokens), and it is not what the paper uses (fold 0, about 100 molecules per dataset, as every other cell).
+The 30 molecules of 6 December can be subtracted (60 pairs, already narrated by the three models and judged both ways with Opus). Do not extend track B beyond fold 0.
 
 ## 6. Decision rules and the paper
 
