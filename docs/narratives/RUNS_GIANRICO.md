@@ -1,6 +1,74 @@
 # Narrative paper, the model matrix on shared GPUs (Gianrico's account)
 
-Updated 19 November 2026, after the Recourse check on Tree-Cycles. Overview: `RUNS.md`. Why and what it means for the paper: `EXPERIMENTS.md`, sections 10 to 14.
+Updated 6 December 2026, after your batch of classes `s` and `m`. Overview: `RUNS.md`. Why and what it means for the paper: `EXPERIMENTS.md`, sections 10 to 15 (section 15 is the new one).
+
+## The batch of 6 December: Recourse with a second oracle
+
+**Why.** Your batch showed that Recourse on BBBP and AIDS sits at the floor (0.01 to 0.08 in both arms) while it works on Tree-Cycles. A diagnostic without any judge says why: the GCN of BBBP changes class with edits that only work in their exact place, so no explanation can be transferred to another part of the molecule. We trained a second oracle for BBBP that decides through chemistry (a logistic regression on polar surface area, hydrogen-bond donors and acceptors, size and lipophilic atoms, computed from the same graph the GCN reads; accuracy 0.84 against the GCN's 0.89). With it the target becomes reachable by following the explanation, and a check with Claude models as narrators and judge (30 molecules) found the effect we are after once the judge's domain text no longer states the mechanism: with the explanation 0.57, without it 0.30 on the new oracle, and nothing on the GCN. This batch measures that with the matrix's own models: the same 102 BBBP molecules, narrated and judged by the same models, under two oracles.
+
+**What is new in the code.**
+
+| What | Where |
+|---|---|
+| The descriptor oracle | `src/oracle/custom/oracle_mol_descriptors.py`, `src/utils/mol_descriptors.py` |
+| The pairs pass with it (DCE and BLS-F as for the GCN) | `lab/config/narratives/pairs/bbbp/generate_minimize0_desc.jsonc`, scope `narr-bbbp-desc_dce_lclsf` |
+| A Recourse condition with the domain text "blind" (without the mechanism) in both arms | `"domain": "blind"` in a Recourse condition |
+| A judge that runs only that condition, on the BBBP pairs of both oracles | `gpt-oss-20b-blind` in `matrix_local.json` (same model as `gpt-oss-20b`, so it is loaded once with it) |
+
+Nothing that is done changes: the tags of the existing conditions are the same, and the new judge only adds cells.
+
+**Step 1. Update the code** (your class `l` jobs can keep running: they read the code they started with).
+
+```bash
+cd ~/GRETEL && conda activate GRTL
+git fetch origin && git checkout -f -B dev origin/dev
+git log --oneline -1                             # a commit of 6 December
+TCR=lab/output/results/narr-matrix/tcr64-20b-h200-longwait
+R=lab/output/results/narr-local
+RUNS="--run-root $TCR --run-root $R/bbbp --run-root $R/aids --run-root $R/bbbp-desc"
+```
+
+`$RUNS` now has a fourth run, `bbbp-desc`, which step 3 creates. Until then, use it without the last `--run-root`.
+
+**Step 2. The pairs of the new oracle** (one CPU job, a few minutes; the oracle trains itself in seconds the first time):
+
+```bash
+sbatch -p normal -c 4 --wrap "bash -lc 'conda activate GRTL && python future_main.py lab/config/narratives/pairs/bbbp/generate_minimize0_desc.jsonc 1'"
+ls lab/output/results/narr-bbbp-desc_dce_lclsf/*/*/*/probe_inputs/*/run_1/fold_0/ | wc -l     # 102 when it ends
+```
+
+**Step 3. Prepare the new run and bring the others to the configuration** (CPU, minutes):
+
+```bash
+sbatch -p normal scripts/slurm_matrix_prepare.sh lab/config/narratives/matrix_local.json $R/bbbp-desc lab/output/results/narr-bbbp-desc_dce_lclsf
+tail -n1 lab/output/logs/matrix_prepare_*.out | tail -n1                     # Matrix: .../narr-local/bbbp-desc
+python3 -c "import json; print(json.load(open('$R/bbbp-desc/matrix.json'))['content_fingerprint'][:12])"
+python scripts/paper_probe_matrix.py extend --config lab/config/narratives/matrix_local.json $RUNS
+python scripts/paper_probe_matrix.py summary --run-root $R/bbbp
+```
+
+The fingerprint was `f99ea5c8fddd` on Rodrigo's machine. If yours differs, nothing is wrong (the pairs came out slightly different on the server); just tell him. `extend` should print `added: ['judge:gpt-oss-20b-blind']` for each of the three old runs, and the BBBP summary should list five new pending cells (`gpt-oss-20b-blind` for the four Qwen narrators and Gemma). On Tree-Cycles and AIDS the new judge has no pairs to read (its `source_filter` is BBBP only), so its cells there finish empty at once.
+
+**Step 4. Classes `s` and `m`, as before, now over the four runs.**
+
+```bash
+python scripts/paper_probe_matrix.py fleet --max 3 --tier s $RUNS
+python scripts/paper_probe_matrix.py fleet --max 2 --tier m --node compute-2-3 $RUNS
+```
+
+The first narrates `bbbp-desc` with Qwen3.5 2B, 4B and 9B, then GPT-OSS-20B judges it with one load: all probes on `bbbp-desc`, plus the blind Recourse on both BBBP runs. The second narrates `bbbp-desc` with Qwen3.5-27B, then GLM-4.7-Flash judges it, and the narrators judge themselves where the configuration asks. Everything already done on the other runs is skipped. The cells that matter most, if something has to wait: the narrators of `bbbp-desc` and `gpt-oss-20b` and `gpt-oss-20b-blind` on `bbbp` and `bbbp-desc`.
+
+**Step 5. Class `l`**, whenever you relaunch it, with the four runs, so Gemma and GPT-OSS-120B cover `bbbp-desc` too:
+
+```bash
+python scripts/paper_probe_matrix.py fleet --max 3 --tier l --node compute-2-3 $RUNS
+```
+
+On 6 December every GPT-OSS-120B cell ended with "Engine core initialization failed" and Gemma produced nothing. Send Rodrigo the logs of those tasks (`lab/output/logs/pm-*-l*.out`, or whatever `sacct -u $USER -S 2026-12-01 --format=JobID%18,JobName%12,State,Elapsed | grep pm-` lists for class `l`): the retry of 19 November only catches the startup race when vLLM's message says so, and the root cause above that line tells whether this was the same race or something else.
+
+**Step 6. What to send Rodrigo**: the output of step 3, then, when the jobs of step 4 end, the results as last time (a tarball of `$R/bbbp`, `$R/bbbp-desc` and whatever else changed, or the branch and pull request of step 8 below).
+
+## Reference: the steps of 19 November
 
 **Where we are.** Your run `narr-matrix/tcr64-20b-h200-longwait` is kept and completed, not repeated: the narratives of Qwen3.5 2B, 4B, 9B and 27B and their Reconstruction and Consistency results (GPT-OSS-20B, GLM-4.7-Flash, self-evaluation) are final. What is left:
 

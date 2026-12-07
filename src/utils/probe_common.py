@@ -64,6 +64,18 @@ def read_object(text, allow_literal=False):
     return obj
 
 
+def blind_domain(text):
+    """The domain text without what it says about the class mechanism, for a Recourse judge.
+
+    Drops the MECHANISM paragraph and any sentence naming what the class is driven by
+    (BBBP: "Permeability is driven by ..."). The narrator keeps the full text; with the
+    mechanism gone from what both Recourse arms receive, the explanation becomes the only
+    source of it, so the arms' difference measures what the explanation carries
+    (EXPERIMENTS.md, section 15)."""
+    paragraphs = [p for p in text.split('\n\n') if not p.startswith('MECHANISM:')]
+    return '\n\n'.join(re.sub(r' [^.]* is driven by [^.]*\.', '', p) for p in paragraphs)
+
+
 def node_index(value):
     # JSON-quoted indices ("22") name the same node; any other string is rejected.
     if type(value) is str and re.fullmatch('[0-9]+', value):

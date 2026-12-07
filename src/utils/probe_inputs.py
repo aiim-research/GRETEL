@@ -3,7 +3,7 @@ import json
 
 from src.utils import consistency_probe, reconstruction_probe, reversal_probe, recourse_probe
 from src.utils.probe_graph import restore
-from src.utils.probe_common import counts, check_judge, saved_generation_outcomes, validate_delta
+from src.utils.probe_common import blind_domain, counts, check_judge, saved_generation_outcomes, validate_delta
 
 NARRATIVES_STAGE = 'src.evaluation.future.stages.probe_narratives.ProbeNarratives'
 PROBE_PROTOCOL_VERSION = 9  # Consistency prompt refined; narrator asks for the causes the edits support.
@@ -13,13 +13,16 @@ SECOND_DIRECTION = {'inversion': 'inverse', 'renaming': 'renamed', 'identity': '
 
 def run_saved(name, judge, saved, context='off', mode='dict', feature_match='transition',
               control=True, predictor=None, dataset=None, success='target', edge_defaults=None, preprocess=None,
-              test=None, budget=None, arms=None, self_evaluation=False):
+              test=None, budget=None, arms=None, self_evaluation=False, domain='full'):
     """One record per first-pass record. ``arms`` limits the probe to records of
     those arms (the others are ``not_applicable``); ``test`` is the Consistency
     test; ``budget`` is Recourse's K, an integer or "record" (the instance's
-    minimized edit count); ``self_evaluation`` lets the narrator judge itself."""
+    minimized edit count); ``self_evaluation`` lets the narrator judge itself; ``domain`` "blind" gives the
+    Recourse judge the domain text without its mechanism (probe_common.blind_domain)."""
     if name not in PROBES or context not in ('on', 'off'):
         raise ValueError('Invalid probe or context')
+    if domain not in ('full', 'blind') or domain == 'blind' and name != 'recourse':
+        raise ValueError('domain is "full" or "blind", and "blind" only for Recourse')
     if name == 'consistency' and test not in SECOND_DIRECTION:
         raise ValueError('Consistency needs a test: ' + ', '.join(SECOND_DIRECTION))
     if self_evaluation and name != 'consistency':
@@ -91,7 +94,8 @@ def run_saved(name, judge, saved, context='off', mode='dict', feature_match='tra
                 inputs = {'instance': original, 'truth': truth, 'input_label': item['input_label'],
                           'target_label': item['target_label'], 'output': item['direct_output'],
                           'graph_text': item['graph_text'], 'modifications_text': 'ORIGINAL EDITS:\n' + json.dumps(truth),
-                          'domain': saved['domain'], 'feature_map': saved['feature_map'],
+                          'domain': blind_domain(saved['domain']) if domain == 'blind' else saved['domain'],
+                          'feature_map': saved['feature_map'],
                           'feature_columns': saved.get('feature_columns'), 'atol': saved.get('atol', 0.0),
                           'shown_nodes': item.get('shown_nodes'),
                           'budget': item['recourse_budget'] if budget == 'record' else budget}

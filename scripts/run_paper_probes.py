@@ -52,6 +52,8 @@ def condition_tag(condition):
         tag += f'_test-{test}'
     if budget is not None:
         tag += f'_k-{budget}'
+    if condition.get('domain', 'full') != 'full':
+        tag += f"_domain-{condition['domain']}"
     return tag
 
 
@@ -89,9 +91,12 @@ def validate_configuration(configuration, selected):
             if budget is not None and (name != 'recourse' or budget != 'record'
                                        and (type(budget) is not int or budget < 1)):
                 raise ValueError('budget is a positive integer or "record", and only for Recourse')
-            if (ctx, mode, test, budget) in seen or name in ('recourse', 'consistency') and ctx != 'off':
+            domain = condition.get('domain', 'full')
+            if domain not in ('full', 'blind') or domain != 'full' and name != 'recourse':
+                raise ValueError('domain is "full" or "blind", and "blind" only for Recourse')
+            if (ctx, mode, test, budget, domain) in seen or name in ('recourse', 'consistency') and ctx != 'off':
                 raise ValueError('Duplicate condition, or CTX-on for Recourse or Consistency')
-            seen.add((ctx, mode, test, budget))
+            seen.add((ctx, mode, test, budget, domain))
 
 
 def execute(judge, dumps, configuration, context, selected, output_root):
@@ -151,7 +156,8 @@ def execute(judge, dumps, configuration, context, selected, output_root):
                                                              options.get('control', True), predictor, dataset,
                                                              options.get('success', 'target'), options.get('edge_defaults'), preprocess,
                                                              test, budget, options.get('arms'),
-                                                             effective.get('self_evaluation') is True)
+                                                             effective.get('self_evaluation') is True,
+                                                             condition.get('domain', 'full'))
                         except (ValueError, KeyError, TypeError) as exc:
                             records = [{'status': 'input_error', 'error': f'{type(exc).__name__}: {exc}'}
                                        for _ in saved.get('counterfactuals') or [None]]
