@@ -64,7 +64,14 @@ The first narrates `bbbp-desc` with Qwen3.5 2B, 4B and 9B, then GPT-OSS-20B judg
 python scripts/paper_probe_matrix.py fleet --max 3 --tier l --node compute-2-3 $RUNS
 ```
 
-On 6 December every GPT-OSS-120B cell ended with "Engine core initialization failed" and Gemma produced nothing. Send Rodrigo the logs of those tasks (`lab/output/logs/pm-*-l*.out`, or whatever `sacct -u $USER -S 2026-12-01 --format=JobID%18,JobName%12,State,Elapsed | grep pm-` lists for class `l`): the retry of 19 November only catches the startup race when vLLM's message says so, and the root cause above that line tells whether this was the same race or something else.
+Since 9 December the task no longer gives up when the memory disappears mid-load: it recognizes the three messages vLLM uses for that (the startup check, the KV cache sizing and a CUDA out-of-memory), and it only starts after three consecutive minutes with enough free memory, so a two-minute trough no longer starts a ten-minute load (`EXPERIMENTS.md`, section 16). Two things to expect from your logs:
+
+- Lines like "enough free (1 of 3 checks), waiting for it to hold" are normal: the task saw the memory and is making sure it stays.
+- A task that ends with exit status 5 says the model did not fit on a card that was idle, which means its budget is wrong and not that another job took the memory. Send that one to Rodrigo, it is a real bug.
+
+Your logs also set the expectations. The neighbour on compute-2-3 leaves about 67.7 GiB free at its peak and about 100 GiB in windows of 2 to 10 minutes every half hour. GPT-OSS-120B needs about 8 minutes to be up, so it should get through within a few attempts now. Gemma needs about 12 and its 92.6 GiB never fit at the peak, so it will probably keep waiting however many times it is launched. If it is still waiting after a few days, the answer is not another retry: ask the admins for a reservation of the H200 node, or tell Rodrigo so he decides whether the paper goes ahead with Qwen3.5 as the only narrator family.
+
+For the record, this is the diagnosis of the logs you sent on 9 December (jobs 548170 and 548174, and 546916 and 546918 of 1 December): the retry of 19 November only matched the startup message, so a task that lost the memory later in the load ended without waiting again.
 
 **Step 6. What to send Rodrigo**: the output of step 3, then, when the jobs of step 4 end, the results as last time (a tarball of `$R/bbbp`, `$R/bbbp-desc` and whatever else changed, or the branch and pull request of step 8 below).
 

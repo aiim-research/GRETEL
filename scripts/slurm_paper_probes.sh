@@ -99,6 +99,12 @@ gpu_wait() {
     exec 9> "/tmp/gretel-gpu-$(id -un)-${uuid:-$gpu}.lock"
     locked=1
   fi
+  # The memory has to stay free, not just be free once. Another user's job on the H200 releases around
+  # 30 GiB for a few minutes every half hour, and a task that started on that trough found it gone while
+  # its weights were still loading (6 December: windows of 2 to 10 minutes against loads of about 9).
+  # So a task starts only after STABLE_CHECKS consecutive samples with enough memory.
+  stable=${STABLE_CHECKS:-3}
+  ok=0
   shown=-100000
   while true; do
     [ "$locked" = 0 ] || flock 9
@@ -108,7 +114,13 @@ gpu_wait() {
       echo "$(date '+%F %T') GPU $gpu: $free_mb MiB free"
       shown=$free_mb
     fi
-    [ "$free_mb" -ge "$need" ] && break
+    if [ "$free_mb" -ge "$need" ]; then
+      ok=$((ok + 1))
+      if [ "$ok" -ge "$stable" ]; then break; fi
+      echo "$(date '+%F %T') GPU $gpu: enough free ($ok of $stable checks), waiting for it to hold"
+    else
+      ok=0
+    fi
     [ "$locked" = 0 ] || flock -u 9
     if [ "$waited" -ge "${MAX_WAIT:-21600}" ]; then
       echo "$(date '+%F %T') GPU $gpu: never $need MiB free in $waited s"
@@ -183,9 +195,14 @@ run_pass() {
   esac
 }
 
-# Between the check that found the memory free and vLLM's own check at startup (a minute later) another
-# user's job can take it: vLLM then stops with "Free memory on device ... on startup is less than desired
-# GPU memory utilization". Nothing was done, so the task waits for the memory again (at most MAX_RETRIES times).
+# Between the check that found the memory free and the end of the model's loading, another user's job can
+# take it back, and vLLM says so in three different ways depending on how far the load had got (all three
+# seen on 6 December): its own startup check ("less than desired GPU memory utilization"), the KV cache
+# sizing after the weights are in ("larger than the available KV cache memory"), and a plain CUDA
+# out-of-memory while loading. The last two also happen when the model genuinely does not fit on an idle
+# card, which must not be retried, so the two cases are told apart by what the GPU holds once our failed
+# process has released its own memory: if the memory is free now, the model does not fit and the task ends.
+takeover_messages='reduce GPU memory used by other processes|larger than the available KV cache memory|torch.OutOfMemoryError: CUDA out of memory'
 retries=0
 while true; do
   [ "${SKIP_GPU_WAIT:-0}" = 1 ] || gpu_wait
@@ -193,12 +210,19 @@ while true; do
   status=0
   run_pass "$@" 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
   if [ "$status" != 0 ] && [ "${SKIP_GPU_WAIT:-0}" != 1 ] && [ "$retries" -lt "${MAX_RETRIES:-50}" ] \
-     && grep -q 'reduce GPU memory used by other processes' "$log"; then
-    retries=$((retries + 1))
-    echo "$(date '+%F %T') GPU $gpu: another job took the memory while the model was loading;" \
-         "waiting for it again (retry $retries)"
+     && grep -qE "$takeover_messages" "$log"; then
     rm -f "$log"
     gpu_release
+    sleep 20                                   # our own process releases its memory
+    free_now=$(nvidia-smi -i "$gpu" --query-gpu=memory.free --format=csv,noheader,nounits | tr -d ' ')
+    if [ "$free_now" -ge "${MIN_FREE_MB:-30000}" ]; then
+      echo "$(date '+%F %T') GPU $gpu: the model did not fit with $free_now MiB free and nothing else" \
+           "running, so its budget (${MIN_FREE_MB:-30000} MiB) is short: tell Rodrigo"
+      exit 5
+    fi
+    retries=$((retries + 1))
+    echo "$(date '+%F %T') GPU $gpu: another job took the memory while the model was loading" \
+         "($free_now MiB free now); waiting for it again (retry $retries)"
     shown=-100000
     continue
   fi

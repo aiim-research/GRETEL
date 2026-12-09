@@ -341,3 +341,35 @@ The contrast between oracles is +0.30 (95 % bootstrap 0.00 to +0.57). The explan
 - For the paper, if the matrix confirms it: Recourse measures whether an explanation carries a mechanism the oracle uses, which needs an oracle that decides through a transferable mechanism. The GCN of BBBP does not, the descriptor oracle does, and Tree-Cycles' GCN does (cycles). Reconstruction and Consistency keep comparing narrators.
 
 The other findings of this batch went to the PhD repository as reports (tasks B2, B3, B4, E4 and A1, 6 December 2026).
+
+## 16. Class l and the shared H200, 9 December 2026: why Gemma and GPT-OSS-120B never load
+
+Gianrico launched the batch of section 15 on 6 December (classes `s` and `m` queued, the descriptor-oracle pairs and `narr-local/bbbp-desc` prepared, fingerprint `f99ea5c8fddd` matching ours, `extend` adding `gpt-oss-20b-blind` to the three old runs). Class `l` failed again, and his logs say why.
+
+**One cause, three messages.** Another user's job on compute-2-3 releases about 33 GiB for a few minutes and takes it back. A task of ours that starts on that trough loses the memory while its weights are still loading, and vLLM reports it differently depending on how far the load had got:
+
+| When it dies | Message | Caught by the 19 November retry |
+|---|---|---|
+| vLLM's own startup check | "Free memory on device ... less than desired GPU memory utilization" | yes |
+| KV cache sizing, after the weights are in | "28.92 GiB KV cache is needed, which is larger than the available KV cache memory (1.17 GiB)" | no |
+| Any allocation while loading | "torch.OutOfMemoryError: CUDA out of memory" | no |
+
+Gemma (548170) hit the first and then the second, GPT-OSS-120B (548174) hit the first twice and then the third, and both tasks ended instead of waiting again. The two logs of 1 December (546916, 546918) show the same pair of endings.
+
+**What the windows look like.** Across the four logs, the free memory sampled every minute is a cycle: a trough where the card has about 67.7 GiB free, and a window where it has about 100 GiB. The windows recur every 30 to 38 minutes and last from 2 to 10 minutes. Loading Gemma takes 356 s for its 58.25 GiB of weights over NFS, plus profiling, which is about 10 minutes from start to the KV cache sizing, and GPT-OSS-120B's 60.77 GiB take about the same. The windows are the same size as the loads, which is why every attempt was a coin flip.
+
+**What the models need against what the card offers at the neighbour's peak (67.7 GiB free):**
+
+| Model | Budget | Weights | KV cache for one 40 960-token prompt | Fits at the peak? |
+|---|---|---|---|---|
+| Gemma-4-31B-it | 92.6 GiB | 57.9 | 28.9 | no, by 25 GiB |
+| GPT-OSS-120B | 69.7 GiB | 60.8 | about 6 | no, by 2 GiB |
+
+The context cannot be cut to save KV cache: the longest prompts really are that long (Qwen tokenizer, over the frozen pairs: Tree-Cycles max 8974 tokens, BBBP 34 577, AIDS 35 557, BBBP with the descriptor oracle 34 653), so 40 960 with 4096 of output is the right size and a smaller context would drop the longest instances from the sample.
+
+**Changes (`scripts/slurm_paper_probes.sh`).**
+
+- The retry matches the three messages. A failure that matches is only treated as the race if, once our own process has released its memory, the card still does not have the model's budget free. If the card is idle and the model still did not fit, its budget is genuinely short: the task ends with exit status 5 and says so, instead of retrying for days.
+- A task starts only after `STABLE_CHECKS` consecutive samples with enough memory (3 by default, one a minute), so a two-minute trough no longer starts a ten-minute load. Checked with a scripted GPU over the four cases: the short window is skipped and a lasting one starts, the KV cache failure and the CUDA out-of-memory retry while another job holds the memory, and the same failure on an idle card exits 5.
+
+**What this does and does not fix.** GPT-OSS-120B needs about 8 minutes (2 of stability plus 6 of loading) against windows of 2 to 10, so it now has a real chance where before it was spending its attempts on troughs. Gemma needs about 12 and the windows never reach that, so it will keep waiting. For Gemma the options are a reservation of the node from the admins, which is the clean one, or giving up on it as the second narrator family. Nothing else is cheap: its weights alone are 57.9 GiB, so even a KV cache in lower precision leaves it above what the card offers while the neighbour is at its peak.
