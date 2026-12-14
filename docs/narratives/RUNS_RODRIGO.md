@@ -138,6 +138,19 @@ python scripts/paper_probe_matrix.py fleet --max 3 --tier m $RUNS
 
 No `--node`: any `fast` card will do (GPT-OSS-20B needs 22 GiB, GLM-4.7-Flash 64 GiB, which an A100 holds when nobody else is on it). Checked on a copy of Gianrico's BBBP run of 6 December: `extend` adds the blind judges, `summary` reads the frozen pairs from the copy, and `fleet --tier s` queues one task, GPT-OSS-20B for its four ids. In that copy the only cells in error were GPT-OSS-120B's (class `l`).
 
+**Gemma-4-12B-it (14 December), in steps 3b's fleets.** The second narrator family and the second Recourse judge in place of class `l` (`EXPERIMENTS.md`, section 17): `gemma-4-12b-it` narrates (class `m`, 40 GiB), and `gemma-4-12b-it-judge` and `-judge-blind` run Recourse over the Qwen3.5 narratives only (a judge never evaluates its own family, per cell). `extend` adds them and `fleet --tier m` queues them with the rest. Load tests of 14 December, both on an A100: narrator loaded in 875 s, judge in 972 s.
+
+**The Tree-Cycles pilot.** Before the zip, Gemma ran on a copy of Gianrico's Tree-Cycles run of 6 December (`lab/output/results/narr-pilot/tcr64-20b-h200-longwait`, the same frozen pairs; Tree-Cycles' Qwen3.5 narratives are final since November): the judge over the four Qwen3.5 (arrays 548573) and the narrator (548574), with `fleet --id`. Its outputs are directories of their own, so once the zip is unpacked and extended (step 3) they move into the final copy without touching anything of Gianrico's:
+
+```bash
+P=lab/output/results/narr-pilot/tcr64-20b-h200-longwait
+rsync -a $P/generated/gemma-4-12b-it/ $TCR/generated/gemma-4-12b-it/
+for d in $P/probes/*/gemma-4-12b-it-judge*; do rsync -a "$d/" "$TCR/${d#$P/}/"; done
+python scripts/paper_probe_matrix.py summary --run-root $TCR     # gemma-4-12b-it among the narrators done
+```
+
+Then step 3b's fleets judge Gemma's narratives on Tree-Cycles too (GPT-OSS-20B, GLM, the self-evaluation) and do everything else on the other runs.
+
 **Steps 4 to 6 are class `l`: they wait for the tutors (decision above).**
 
 **Step 4. GPT-OSS-120B**, now:
