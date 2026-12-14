@@ -1,6 +1,6 @@
 # Narrative paper, the model matrix on shared GPUs (Gianrico's account)
 
-Updated 6 December 2026, after your batch of classes `s` and `m`. Overview: `RUNS.md`. Why and what it means for the paper: `EXPERIMENTS.md`, sections 10 to 15 (section 15 is the new one).
+Updated 14 December 2026: class `l` moves to Rodrigo's account (steps 5 and 6). Before that, 6 December, after your batch of classes `s` and `m`. Overview: `RUNS.md`. Why and what it means for the paper: `EXPERIMENTS.md`, sections 10 to 15 (section 15 is the new one).
 
 ## The batch of 6 December: Recourse with a second oracle
 
@@ -58,22 +58,19 @@ python scripts/paper_probe_matrix.py fleet --max 2 --tier m --node compute-2-3 $
 
 The first narrates `bbbp-desc` with Qwen3.5 2B, 4B and 9B, then GPT-OSS-20B judges it with one load: all probes on `bbbp-desc`, plus the blind Recourse on both BBBP runs. The second narrates `bbbp-desc` with Qwen3.5-27B, then GLM-4.7-Flash judges it, and the narrators judge themselves where the configuration asks. Everything already done on the other runs is skipped. The cells that matter most, if something has to wait: the narrators of `bbbp-desc` and `gpt-oss-20b` and `gpt-oss-20b-blind` on `bbbp` and `bbbp-desc`.
 
-**Step 5. Class `l`**, whenever you relaunch it, with the four runs, so Gemma and GPT-OSS-120B cover `bbbp-desc` too:
-
-```bash
-python scripts/paper_probe_matrix.py fleet --max 3 --tier l --node compute-2-3 $RUNS
-```
-
-Since 9 December the task no longer gives up when the memory disappears mid-load: it recognizes the three messages vLLM uses for that (the startup check, the KV cache sizing and a CUDA out-of-memory), and it only starts after three consecutive minutes with enough free memory, so a two-minute trough no longer starts a ten-minute load (`EXPERIMENTS.md`, section 16). Two things to expect from your logs:
-
-- Lines like "enough free (1 of 3 checks), waiting for it to hold" are normal: the task saw the memory and is making sure it stays.
-- A task that ends with exit status 5 says the model did not fit on a card that was idle, which means its budget is wrong and not that another job took the memory. Send that one to Rodrigo, it is a real bug.
-
-Your logs also set the expectations. The neighbour on compute-2-3 leaves about 67.7 GiB free at its peak and about 100 GiB in windows of 2 to 10 minutes every half hour. GPT-OSS-120B needs about 8 minutes to be up, so it should get through within a few attempts now. Gemma needs about 12 and its 92.6 GiB never fit at the peak, so it will probably keep waiting however many times it is launched. If it is still waiting after a few days, the answer is not another retry: ask the admins for a reservation of the H200 node, or tell Rodrigo so he decides whether the paper goes ahead with Qwen3.5 as the only narrator family.
+**Step 5. Class `l` is no longer yours.** From 14 December it runs whole in Rodrigo's account (`RUNS_RODRIGO.md`, last section), so please do not launch `--tier l` any more, and cancel any class `l` job of yours still in the queue (`squeue -u $USER`, then `scancel <job>`). Two accounts loading on the same card would take each other's memory, because the GPU lock is per user.
 
 For the record, this is the diagnosis of the logs you sent on 9 December (jobs 548170 and 548174, and 546916 and 546918 of 1 December): the retry of 19 November only matched the startup message, so a task that lost the memory later in the load ended without waiting again.
 
-**Step 6. What to send Rodrigo**: the output of step 3, then, when the jobs of step 4 end, the results as last time (a tarball of `$R/bbbp`, `$R/bbbp-desc` and whatever else changed, or the branch and pull request of step 8 below).
+**Step 6. What to send Rodrigo**, when the jobs of step 4 have ended on the four runs: one tarball, over WhatsApp, with the four runs as they are and the descriptor oracle.
+
+```bash
+cd ~/GRETEL
+tar czf narr-runs-$(date +%F).tar.gz lab/output/results/narr-local lab/output/results/narr-matrix/tcr64-20b-h200-longwait \
+  lab/data/cache/oracles/MolGenerator-a642d740347b743f6487163fbc21a55e
+```
+
+Why each part: GPT-OSS-120B judges the narratives your Qwen3.5 models wrote, and they exist only in your runs. `bbbp-desc` was prepared from pairs computed on your side, so it cannot be rebuilt elsewhere with the same pairs. The oracle file makes the Recourse replays use the same descriptor oracle as your judges. Rodrigo's copy becomes the one the tables are made from, so after this nothing has to come back to you.
 
 ## Reference: the steps of 19 November
 

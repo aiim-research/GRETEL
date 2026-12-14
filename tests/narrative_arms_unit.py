@@ -429,6 +429,19 @@ class PaperMatrix(unittest.TestCase):
                              [['generator', '40', str(40 * 1024 + 1024), 'gen-b'], ['judge', '24', str(24 * 1024 + 1024), 'judge,sweep'],
                               ['self', '40', str(40 * 1024 + 1024), 'gen-b'], ['judge', '80', str(80 * 1024 + 1024), 'big-judge']])
             self.assertTrue(all('--nodelist=gpu-node' in line for line in lines if line.startswith('sbatch')))
+            # The judges alone: their array waits for no narrators' array, so a judge is not held back by a
+            # narrator of its class that is still waiting for memory (class l on the shared H200).
+            lines = dry('m', memory={'big-judge': 80}, roles=['judge'])
+            self.assertEqual([line.split()[:4] for line in lines if line.startswith('    ')],
+                             [['judge', '24', str(24 * 1024 + 1024), 'judge,sweep'], ['judge', '80', str(80 * 1024 + 1024), 'big-judge']])
+            commands = [line for line in lines if line.startswith('sbatch')]
+            self.assertEqual(len(commands), 1)
+            self.assertIn('--job-name=pm-eva-m', commands[0])
+            self.assertNotIn('--dependency', commands[0])
+            lines = dry('m', roles=['generator'])
+            self.assertEqual([line.split()[:4] for line in lines if line.startswith('    ')],
+                             [['generator', '40', str(40 * 1024 + 1024), 'gen-b']])
+            self.assertEqual(sum(line.startswith('sbatch') for line in lines), 1)
             with self.assertRaises(ValueError):
                 matrix.fleet(runs, 2, dry_run=True, tier='s', memory={'big-judge': 80})
             with patch('src.core.factory_base.get_instance_kvargs', side_effect=scripted):

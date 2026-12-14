@@ -926,10 +926,20 @@ class ModelMatrixIntegration(unittest.TestCase):
             self.assertEqual(sum(cell['status'] == 'error' for cell in cells), 6)
             self.assertIn('Judge initialization: FileNotFoundError: Missing cached checkpoint',
                           json.loads(next(run.glob('probes/*/*/error.json')).read_text())['error'])
+            # A copy of the run (another account) reads its own frozen sources, not the recorded paths, and
+            # still tells a modified one: the original changing does not affect it, its own changing does.
+            import shutil
+            copied = Path(root) / 'elsewhere' / run.name
+            shutil.copytree(run, copied)
             frozen = Path(json.loads((run / 'matrix.json').read_text())['sources'][0]['frozen'])
             frozen.write_text(frozen.read_text() + '\n')
             with self.assertRaisesRegex(ValueError, 'Frozen source'):
                 matrix.frozen_dumps(run)
+            self.assertEqual(len(matrix.frozen_dumps(copied)), len(dumps))
+            own = copied / 'source' / 'probe_inputs' / frozen.name
+            own.write_text(own.read_text() + '\n')
+            with self.assertRaisesRegex(ValueError, 'Frozen source'):
+                matrix.frozen_dumps(copied)
 
     def test_slurm_chain_records_ids_and_continues_after_failed_jobs(self):
         from scripts import paper_probe_matrix as matrix

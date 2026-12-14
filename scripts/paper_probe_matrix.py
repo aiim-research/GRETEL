@@ -649,12 +649,13 @@ def pending(role, ids, runs, ready=False):
     return left
 
 
-def fleet_tasks(runs, tier=None, memory=None):
+def fleet_tasks(runs, tier=None, memory=None, roles=None):
     """The chains of a fleet with work left: per role and model, its ids and the runs that have it.
 
     ``tier`` keeps one memory class: its narrators and their self-evaluations, and the judges of that class and
     of the smaller ones, which only evaluate what is still missing (e.g. the small judge over the narrators of
-    a larger class). ``memory`` replaces the budget of an id, in GiB."""
+    a larger class). ``memory`` replaces the budget of an id, in GiB. ``roles`` keeps only those roles
+    (generator, judge, self), e.g. a judge that should not wait for a narrator of its class to load."""
     memory = dict(memory or {})
     tasks = {}
     for run in runs:
@@ -664,6 +665,8 @@ def fleet_tasks(runs, tier=None, memory=None):
             raise ValueError(f'Unknown tier {tier} for {run} (slurm.tiers: {tiers})')
         for role, entries in (('generator', config['generators']), ('judge', config['judges']),
                               ('self', config['generators'] if 'self_evaluation' in config else [])):
+            if roles is not None and role not in roles:
+                continue
             for entry in entries:
                 if tier is not None:
                     if entry.get('tier') not in tiers:
@@ -715,7 +718,7 @@ def queue_array(name, lines, listing, settings, maximum, cpu=False, node=None, a
     return job
 
 
-def fleet(runs, maximum, dry_run=False, tier=None, memory=None, node=None):
+def fleet(runs, maximum, dry_run=False, tier=None, memory=None, node=None, roles=None):
     """The work left in several prepared runs as throttled Slurm arrays, launched once and left running.
 
     A task is a chain: one model over every run, in the order given (e.g. Tree-Cycles, then BBBP, then AIDS),
@@ -726,12 +729,18 @@ def fleet(runs, maximum, dry_run=False, tier=None, memory=None, node=None):
     first, and at most ``maximum`` tasks of an array run at a time. Everything is idempotent (see the module
     text), so the same fleet can be launched again later and queues only the chains with work left. CPU models
     (the synthetic narrators of V0) get their own array on the CPU partition. Lists of the tasks:
-    <first run>/fleet/<time>-<tier>-<array>.list (role, GiB, MiB to wait for, ids, runs)."""
+    <first run>/fleet/<time>-<tier>-<array>.list (role, GiB, MiB to wait for, ids, runs).
+
+    ``roles`` queues only those roles. With the judges alone, the evaluators' array has no narrators' array to
+    wait for and starts at once: in class l the narrator (Gemma, 93 GiB) can wait days for memory that the
+    judge (GPT-OSS-120B, 70 GiB) finds within hours, and a later fleet queues the judge again for its cells."""
     if not dry_run:
         clear_stale_claims(runs)
-    tasks = fleet_tasks(runs, tier, memory)
+    tasks = fleet_tasks(runs, tier, memory, roles)
     if not tasks:
-        print('Nothing left to queue' + (f' in tier {tier}' if tier else '') + ': every narrator and cell is done', flush=True)
+        print('Nothing left to queue' + (f' in tier {tier}' if tier else '')
+              + (f' for the roles {",".join(roles)}: they have no work left' if roles
+                 else ': every narrator and cell is done'), flush=True)
         return
     settings = json.loads((runs[0] / 'matrix.json').read_text())['configuration']['slurm']
     stamp, label = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'), tier or 'all'
@@ -832,11 +841,22 @@ def run_fit(config_path, tag, sources):
     return 0
 
 
+def frozen_path(run, source):
+    """The frozen copy of a source, read from this run: `prepare` writes it under the run's source/probe_inputs,
+    so a run copied to another machine or account (which is how the work is split) has it there too. The
+    recorded path is the fallback, for a run prepared before that layout. It is not tried first: on a shared
+    server it names the preparer's home, which another account may see and not be allowed to read. The
+    manifest keeps the original path, so neither the fingerprints nor the identity of a cell change."""
+    path = Path(source['frozen'])
+    copied = Path(run) / 'source' / 'probe_inputs' / path.name
+    return copied if copied.exists() else path
+
+
 def frozen_dumps(run):
     from scripts.run_paper_probes import load_dumps
     manifest = json.loads((run / 'matrix.json').read_text())
     for source in manifest['sources']:
-        if hashlib.sha256(Path(source['frozen']).read_bytes()).hexdigest() != source['sha256']:
+        if hashlib.sha256(frozen_path(run, source).read_bytes()).hexdigest() != source['sha256']:
             raise ValueError('Frozen source was modified')
     dumps = load_dumps(run / 'source')
     if len(dumps) != len(manifest['sources']):
@@ -1036,6 +1056,8 @@ def main(argv=None):
     command.add_argument('--tier', help='queue one memory class of the models (slurm.tiers of the configuration)')
     command.add_argument('--memory', action='append', default=[], metavar='ID=GIB', help='another GPU budget for a model')
     command.add_argument('--node', help='run the GPU tasks on this node')
+    command.add_argument('--role', action='append', choices=('generator', 'judge', 'self'),
+                         help='queue only this role; repeat for several (default: all)')
     command.add_argument('--dry-run', action='store_true')
     command = commands.add_parser('fit')
     command.add_argument('--config', required=True)
@@ -1086,7 +1108,8 @@ def main(argv=None):
         memory = {tag: float(value) for tag, value in (item.split('=', 1) for item in args.memory)}
         memory = {tag: int(value) if value == int(value) else value for tag, value in memory.items()}
         if args.command == 'fleet':
-            fleet([Path(r).resolve() for r in args.run_root], args.max, args.dry_run, args.tier, memory, args.node)
+            fleet([Path(r).resolve() for r in args.run_root], args.max, args.dry_run, args.tier, memory, args.node,
+                  args.role)
         else:
             fit(args.config, args.source, args.max, args.tier, args.model, memory, args.node, args.dry_run)
         return 0
