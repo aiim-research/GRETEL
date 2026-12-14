@@ -215,6 +215,67 @@
       }
     },
     {
+      "id": "gpt-oss-20b-sweep-blind",
+      "family": "gpt-oss",
+      "tier": "s",
+      "gpu_memory_gb": 22,
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "max_new_tokens": 4096,
+        "reasoning_effort": "low"
+      },
+      "source_filter": [
+        "narr-bbbp_dce_lclsf",
+        "narr-bbbp-desc_dce_lclsf"
+      ],
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 1,
+              "domain": "blind"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 2,
+              "domain": "blind"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 3,
+              "domain": "blind"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 5,
+              "domain": "blind"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 8,
+              "domain": "blind"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "glm-4.7-flash",
       "family": "glm",
       "tier": "m",
