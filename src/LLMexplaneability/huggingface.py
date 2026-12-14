@@ -218,6 +218,12 @@ class HuggingFaceLLM(LLM):
     def _clean(text):
         if '<think>' in (text or '') and '</think>' not in text:
             return ''  # Incomplete reasoning is not a final answer.
+        # Gemma 4 thinks in a channel, <|channel>thought ... <channel|>, before the answer (decoded with
+        # skip_special_tokens false so the markers stay): the answer is what follows the last channel.
+        if '<|channel>' in (text or ''):
+            if '<channel|>' not in text.rsplit('<|channel>', 1)[1]:
+                return ''
+            text = text.rsplit('<channel|>', 1)[1]
         text = _THINK_BLOCK.sub('', text or '').strip()
         if '</think>' in text:
             # The opening think token may be part of the generation prompt.
@@ -241,7 +247,8 @@ class HuggingFaceLLM(LLM):
             return ''
         elif re.match(r'^(?:assistant)?analysis(?=\S)', text):
             return ''  # A flattened analysis channel without a final answer.
-        for marker in ('<|fim_suffix|>', '<|im_end|>', '<|return|>', '<|end|>', '<|eom|>'):
+        for marker in ('<|fim_suffix|>', '<|im_end|>', '<|return|>', '<|end|>', '<|eom|>', '<turn|>', '<eos>',
+                       '<end_of_turn>'):
             text = text.replace(marker, '')
         return text.strip()
 

@@ -300,16 +300,26 @@ def prepare(config_path, source, destination=None):
 
 
 def check_models(config):
-    """Unique safe ids, judges of another family than every narrator, known memory classes."""
+    """Unique safe ids, known memory classes, and a model that is both a narrator and a judge declared with one
+    family (so judges_cell excludes its own narratives). A judge never evaluates a narrator of its family."""
     for role in ('generators', 'judges'):
         ids = [entry['id'] for entry in config[role]]
         if len(set(ids)) != len(ids) or any(not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', tag) for tag in ids):
             raise ValueError('Model IDs must be unique safe directory names')
     for generator in config['generators']:
         for judge in config['judges']:
-            if generator['family'] == judge['family'] or generator['parameters']['model'] == judge['parameters']['model']:
-                raise ValueError('Generator and judge must differ, including family')
+            if generator['parameters']['model'] == judge['parameters']['model'] and generator['family'] != judge['family']:
+                raise ValueError(f'{generator["id"]} and {judge["id"]} are one model with two families')
     validate_resources(config)
+
+
+def judges_cell(config, generator, judge):
+    """Whether a cell (narrator, judge) exists: never a judge over a narrator of its own family (the paper's
+    rule, applied per cell since 14 December so a family can narrate and judge the others); 'self' always."""
+    if judge == 'self':
+        return True
+    family = {entry['id']: entry['family'] for entry in config['generators'] + config['judges']}
+    return family[generator] != family[judge]
 
 
 def extend(run, config_path):
@@ -392,7 +402,7 @@ def reset(run, probe, judges=None, generators=None):
         raise ValueError('Unknown ids for this run: ' + ', '.join(sorted(unknown)))
     count = 0
     for g in [e['id'] for e in config['generators'] if not generators or e['id'] in generators]:
-        for j in [j for j in judges_all if not judges or j in judges]:
+        for j in [j for j in judges_all if (not judges or j in judges) and judges_cell(config, g, j)]:
             cell = run / 'probes' / g / j
             if (cell / 'claim.json').exists():
                 try:
@@ -639,7 +649,7 @@ def pending(role, ids, runs, ready=False):
             if role == 'self':
                 cells = [(tag, 'self')] if tag in generators and 'self_evaluation' in config else []
             else:
-                cells = [(g, tag) for g in generators] if tag in judges else []
+                cells = [(g, tag) for g in generators if judges_cell(config, g, tag)] if tag in judges else []
             for g, j in cells:
                 if set(expected_probes(config, j)) <= done_probes(run / 'probes' / g / j):
                     continue
@@ -950,6 +960,8 @@ def run_judge(run, tag, engine=None):
     states = {}
     for generator in manifest['configuration']['generators']:
         g = generator['id']
+        if not judges_cell(manifest['configuration'], g, tag):
+            continue
         states[g] = evaluate_cell(run, g, tag, engine, context, config, config['judge'], keep, manifest)
     print(tag, run.name, 'cells:', states, flush=True)
     collect(run)
@@ -1004,6 +1016,8 @@ def collect(run):
     for generator in config['generators']:
         for j in judges:
             g = generator['id']
+            if not judges_cell(config, g, j):
+                continue
             cell = run / 'probes' / g / j
             summaries = sorted(cell.glob('*/summary.json'))
             status = ('complete' if set(expected_probes(config, j)) <= done_probes(cell)

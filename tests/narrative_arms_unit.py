@@ -526,9 +526,11 @@ class PaperMatrix(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'new id'):
                 matrix.extend(runs[0], path)
             changed = copy.deepcopy(extended)
-            changed['judges'].append(model('own-family', 'qwen', 's', 10))
+            # One model as a narrator (qwen) and as a judge declared with another family would dodge the
+            # per-cell exclusion of its own narratives: refused.
+            changed['judges'].append(model('gen-a-judge', 'llama', 's', 10, shared='gen-a'))
             path.write_text(json.dumps(changed))
-            with self.assertRaisesRegex(ValueError, 'family'):
+            with self.assertRaisesRegex(ValueError, 'two families'):
                 matrix.extend(runs[0], path)
             self.assertEqual(json.loads((runs[0] / 'matrix.json').read_text()), after)
             # A narrator that produced nothing leaves the runs when the configuration drops it; one with results cannot.
@@ -574,6 +576,52 @@ class PaperMatrix(unittest.TestCase):
             self.assertEqual(listing.read_text(), f'generator 40 {40 * 1024 + 1024} gen-b {both}\n')
             ledger = [(row['role'], row['id'], row['job_id']) for row in map(json.loads, (runs[1] / 'jobs.jsonl').read_text().splitlines())]
             self.assertIn(('generator', 'gen-b', '777_0'), ledger)
+
+    def test_a_judge_never_evaluates_its_own_family(self):
+        """Since 14 December a family can narrate and judge (Gemma-4-12B): its judge skips its own narratives."""
+        from scripts import paper_probe_matrix as matrix
+        entry = lambda name, family, model=None: {'id': name, 'family': family, 'tier': 's', 'gpu_memory_gb': 10,
+                                                  'parameters': {'model': model or 'scripted-' + name}}
+        config = {'scope': 'narr-test', 'model_defaults': {}, 'slurm': {'tiers': ['s']},
+                  'probes': {'recourse': {'conditions': [{'budget': 'record'}]}},
+                  'self_evaluation': {'probes': {'consistency': {'conditions': [{'test': 'inversion'}]}}},
+                  'generators': [entry('qwen-a', 'qwen'), entry('gemma-n', 'gemma', 'scripted-gemma')],
+                  'judges': [entry('oss', 'gpt-oss'), entry('gemma-j', 'gemma', 'scripted-gemma')]}
+        matrix.check_models(config)
+        self.assertTrue(matrix.judges_cell(config, 'qwen-a', 'gemma-j'))
+        self.assertFalse(matrix.judges_cell(config, 'gemma-n', 'gemma-j'))
+        self.assertTrue(matrix.judges_cell(config, 'gemma-n', 'oss'))
+        self.assertTrue(matrix.judges_cell(config, 'gemma-n', 'self'))
+        with tempfile.TemporaryDirectory(prefix='gretel-family-') as root:
+            run = Path(root) / 'run'
+            matrix.write_json(run / 'matrix.json', {'configuration': config})
+            for g in ('qwen-a', 'gemma-n'):
+                matrix.write_json(run / 'generated' / g / 'generation.json', {})
+            self.assertEqual([(t, g) for _, t, g in matrix.pending('judge', ['gemma-j'], [run], ready=True)],
+                             [('gemma-j', 'qwen-a')])
+            self.assertEqual(sorted((t, g) for _, t, g in matrix.pending('judge', ['oss'], [run])),
+                             [('oss', 'gemma-n'), ('oss', 'qwen-a')])
+            _, cells = matrix.collect(run)
+            self.assertEqual(sorted((c['generator'], c['judge']) for c in cells),
+                             [('gemma-n', 'oss'), ('gemma-n', 'self'), ('qwen-a', 'gemma-j'), ('qwen-a', 'oss'),
+                              ('qwen-a', 'self')])
+            # run_judge never opens the excluded cell (frozen_dumps and the judge are not reached for it).
+            visited = []
+            with patch.object(matrix, 'run_config', return_value=(None, {'judge': {}})), \
+                 patch.object(matrix, 'frozen_dumps'), \
+                 patch.object(matrix, 'evaluate_cell', side_effect=lambda run, g, *rest: visited.append(g) or 'done'):
+                matrix.run_judge(run, 'gemma-j')
+            self.assertEqual(visited, ['qwen-a'])
+
+    def test_gemma_thinking_channel_is_not_the_answer(self):
+        from src.LLMexplaneability.huggingface import HuggingFaceLLM
+        clean = HuggingFaceLLM._clean
+        answer = '{"edges_added": [[1, 2]]}'
+        thought = '<|channel>thought\nThe original removed {"edges": [3, 4]}; try another edge.<channel|>'
+        self.assertEqual(clean(thought + answer + '<turn|>'), answer)
+        self.assertEqual(clean('<|channel>thought\nstill thinking {"a": 1}'), '')
+        self.assertEqual(clean(answer + '<eos>'), answer)
+        self.assertEqual(clean('<think>\n</think>\n' + answer), answer)
 
 
 if __name__ == '__main__':

@@ -92,6 +92,21 @@
       }
     },
     {
+      "id": "gemma-4-12b-it",
+      "family": "gemma",
+      "tier": "m",
+      "gpu_memory_gb": 40,
+      "parameters": {
+        "model": "google/gemma-4-12B-it",
+        "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+        "limit_mm_per_prompt": {
+          "image": 0,
+          "video": 0
+        },
+        "skip_special_tokens": false
+      }
+    },
+    {
       "id": "gemma-4-31b-it",
       "family": "gemma",
       "tier": "l",
@@ -331,6 +346,86 @@
               "context": "off",
               "mode": "dict",
               "budget": "record"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gemma-4-12b-it-judge",
+      "family": "gemma",
+      "tier": "m",
+      "gpu_memory_gb": 40,
+      "parameters": {
+        "model": "google/gemma-4-12B-it",
+        "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "max_new_tokens": 4096,
+        "enable_thinking": true,
+        "skip_special_tokens": false,
+        "limit_mm_per_prompt": {
+          "image": 0,
+          "video": 0
+        }
+      },
+      "probes": {
+        "recourse": {
+          "arms": [
+            "seed",
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": "record"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gemma-4-12b-it-judge-blind",
+      "family": "gemma",
+      "tier": "m",
+      "gpu_memory_gb": 40,
+      "parameters": {
+        "model": "google/gemma-4-12B-it",
+        "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "max_new_tokens": 4096,
+        "enable_thinking": true,
+        "skip_special_tokens": false,
+        "limit_mm_per_prompt": {
+          "image": 0,
+          "video": 0
+        }
+      },
+      "source_filter": [
+        "narr-bbbp_dce_lclsf",
+        "narr-bbbp-desc_dce_lclsf"
+      ],
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": "record",
+              "domain": "blind"
             }
           ]
         }
