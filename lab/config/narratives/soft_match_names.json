@@ -1,0 +1,1264 @@
+{
+ "model": "sentence-transformers/all-MiniLM-L6-v2",
+ "names": {
+  "": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.3151,
+   "similarity": 0.3333
+  },
+  "'N'": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.2635,
+   "similarity": 0.3132
+  },
+  "'S'": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.2311,
+   "similarity": 0.2504
+  },
+  "2D": {
+   "kind": "dropped",
+   "second_kind": "chirality",
+   "second_similarity": 0.3263,
+   "similarity": 0.4141
+  },
+  "Atomic Identity": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4714,
+   "similarity": 0.6822
+  },
+  "Atomic Type": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4765,
+   "similarity": 0.8925
+  },
+  "Atomic element": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.6018,
+   "similarity": 0.8017
+  },
+  "AtomicIdentity": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5061,
+   "similarity": 0.7476
+  },
+  "AtomicSymbol": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.502,
+   "similarity": 0.635
+  },
+  "Bromine": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.3088,
+   "similarity": 0.3766
+  },
+  "C (chem)": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3643,
+   "similarity": 0.5148
+  },
+  "C count": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3024,
+   "similarity": 0.4397
+  },
+  "C to N": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.2813,
+   "similarity": 0.2886
+  },
+  "C-N bond": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3215,
+   "similarity": 0.3401
+  },
+  "C/N/O": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2139,
+   "similarity": 0.2321
+  },
+  "C/O counts": {
+   "kind": "hydrogens",
+   "second_kind": "dropped",
+   "second_similarity": 0.221,
+   "similarity": 0.3421
+  },
+  "C16 aromatic core": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.3615,
+   "similarity": 0.6169
+  },
+  "C=1": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2699,
+   "similarity": 0.29
+  },
+  "C=1.0": {
+   "kind": "dropped",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.242,
+   "similarity": 0.2574
+  },
+  "CHI": {
+   "kind": "chirality",
+   "second_kind": "dropped",
+   "second_similarity": 0.3128,
+   "similarity": 0.5691
+  },
+  "CHIP_5?": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.2212,
+   "similarity": 0.2373
+  },
+  "CHI_SP2": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.2712,
+   "similarity": 0.5247
+  },
+  "CHI_SP3": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.2657,
+   "similarity": 0.509
+  },
+  "CHI_TETRAHEDRAL_*": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.3731,
+   "similarity": 0.5505
+  },
+  "CW": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.2385,
+   "similarity": 0.2614
+  },
+  "Carbon": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3449,
+   "similarity": 0.5409
+  },
+  "Carbon 'C'": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.3018,
+   "similarity": 0.3852
+  },
+  "Carbon ('C')": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2564,
+   "similarity": 0.374
+  },
+  "Carbon (C)": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.3127,
+   "similarity": 0.4506
+  },
+  "Carbon count": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3181,
+   "similarity": 0.534
+  },
+  "Carbon presence": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.2897,
+   "similarity": 0.3201
+  },
+  "Carbon to Oxygen": {
+   "kind": "element",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2625,
+   "similarity": 0.3741
+  },
+  "Carbon/Oxygen": {
+   "kind": "element",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2983,
+   "similarity": 0.4852
+  },
+  "Chem. Element": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.472,
+   "similarity": 0.7955
+  },
+  "Chemical": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.5233,
+   "similarity": 0.7771
+  },
+  "Chemistry": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.4975,
+   "similarity": 0.6681
+  },
+  "ChiState": {
+   "kind": "chirality",
+   "second_kind": "dropped",
+   "second_similarity": 0.2506,
+   "similarity": 0.5303
+  },
+  "Chlorine": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.3225,
+   "similarity": 0.3764
+  },
+  "Cobalt": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.3513,
+   "similarity": 0.416
+  },
+  "Cobalt ('Co')": {
+   "kind": "element",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2954,
+   "similarity": 0.3787
+  },
+  "ExplicitHydrogen": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3088,
+   "similarity": 0.5913
+  },
+  "ExplicitValence": {
+   "kind": "hydrogens",
+   "second_kind": "chirality",
+   "second_similarity": 0.2263,
+   "similarity": 0.2465
+  },
+  "H-bond donor": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.2823,
+   "similarity": 0.4071
+  },
+  "HBD": {
+   "kind": "hydrogens",
+   "second_kind": "dropped",
+   "second_similarity": 0.2253,
+   "similarity": 0.2768
+  },
+  "HExpmatic": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.1732,
+   "similarity": 0.2134
+  },
+  "Hs": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.282,
+   "similarity": 0.2906
+  },
+  "Hydrogen": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.5036,
+   "similarity": 0.7434
+  },
+  "HydrogenBondAcceptorCount": {
+   "kind": "hydrogens",
+   "second_kind": "charge",
+   "second_similarity": 0.2589,
+   "similarity": 0.669
+  },
+  "HydrogenBondDonors": {
+   "kind": "hydrogens",
+   "second_kind": "hybridization",
+   "second_similarity": 0.2609,
+   "similarity": 0.553
+  },
+  "ID": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.3102,
+   "similarity": 0.3528
+  },
+  "IsAromaticity": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.2197,
+   "similarity": 0.421
+  },
+  "N atom": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.6564,
+   "similarity": 0.7381
+  },
+  "N count": {
+   "kind": "hydrogens",
+   "second_kind": "charge",
+   "second_similarity": 0.3228,
+   "similarity": 0.366
+  },
+  "N->O": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2413,
+   "similarity": 0.2423
+  },
+  "N-O bond": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2898,
+   "similarity": 0.3018
+  },
+  "N-terminal feature": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.1253,
+   "similarity": 0.1487
+  },
+  "N/S": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.1517,
+   "similarity": 0.1723
+  },
+  "N=1": {
+   "kind": "element",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2658,
+   "similarity": 0.3413
+  },
+  "N=1.0": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2891,
+   "similarity": 0.2958
+  },
+  "Nitrogen": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3303,
+   "similarity": 0.4302
+  },
+  "Nitrogen (N)": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3456,
+   "similarity": 0.3952
+  },
+  "Nitrogen to Carbon": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2503,
+   "similarity": 0.315
+  },
+  "Nitrogen to Sulfur": {
+   "kind": "element",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.3035,
+   "similarity": 0.3469
+  },
+  "Nitrogen/Charge": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.3412,
+   "similarity": 0.5556
+  },
+  "Node Type": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2306,
+   "similarity": 0.5044
+  },
+  "Non-Sp3": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2065,
+   "similarity": 0.2853
+  },
+  "None": {
+   "kind": "charge",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2401,
+   "similarity": 0.2886
+  },
+  "O atom": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5606,
+   "similarity": 0.6603
+  },
+  "O count": {
+   "kind": "hydrogens",
+   "second_kind": "charge",
+   "second_similarity": 0.3005,
+   "similarity": 0.352
+  },
+  "O to N": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.248,
+   "similarity": 0.2805
+  },
+  "O->C": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.287,
+   "similarity": 0.29
+  },
+  "O-coordinate": {
+   "kind": "dropped",
+   "second_kind": "chirality",
+   "second_similarity": 0.2151,
+   "similarity": 0.6521
+  },
+  "O=1": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2479,
+   "similarity": 0.3087
+  },
+  "O=1.0": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.2397,
+   "similarity": 0.2584
+  },
+  "Oxygen": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.3386,
+   "similarity": 0.427
+  },
+  "Oxygen (O)": {
+   "kind": "element",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.3164,
+   "similarity": 0.4096
+  },
+  "Phosphorus ('P')": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3075,
+   "similarity": 0.3691
+  },
+  "S atom": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5903,
+   "similarity": 0.6758
+  },
+  "S=1.0": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.2275,
+   "similarity": 0.2534
+  },
+  "SP0": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.2291,
+   "similarity": 0.3178
+  },
+  "SP2 character": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2921,
+   "similarity": 0.3294
+  },
+  "SP2 feature": {
+   "kind": "dropped",
+   "second_kind": "chirality",
+   "second_similarity": 0.1602,
+   "similarity": 0.2106
+  },
+  "SP2 hybridization": {
+   "kind": "hybridization",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.1778,
+   "similarity": 0.7264
+  },
+  "SP2 hybridized": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.1865,
+   "similarity": 0.709
+  },
+  "SP2/SP3": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2669,
+   "similarity": 0.2709
+  },
+  "SP2_to_SP3": {
+   "kind": "hybridization",
+   "second_kind": "dropped",
+   "second_similarity": 0.2005,
+   "similarity": 0.2092
+  },
+  "SP3 degree": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.2416,
+   "similarity": 0.257
+  },
+  "SP3 designation": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2438,
+   "similarity": 0.247
+  },
+  "SP3 hybridization": {
+   "kind": "hybridization",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.1743,
+   "similarity": 0.7171
+  },
+  "SP3=1": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2482,
+   "similarity": 0.2751
+  },
+  "State": {
+   "kind": "dropped",
+   "second_kind": "hybridization",
+   "second_similarity": 0.3333,
+   "similarity": 0.3368
+  },
+  "Sulfur": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3876,
+   "similarity": 0.4155
+  },
+  "Sulfur 'S'": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.258,
+   "similarity": 0.3068
+  },
+  "Sulfur (S)": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.384,
+   "similarity": 0.4132
+  },
+  "Sulfur presence": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.3216,
+   "similarity": 0.3395
+  },
+  "Valence": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.3078,
+   "similarity": 0.3275
+  },
+  "active": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.3451,
+   "similarity": 0.3658
+  },
+  "adding an Oxygen atom": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4163,
+   "similarity": 0.4684
+  },
+  "aromatic rings": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.333,
+   "similarity": 0.8986
+  },
+  "aromatic status": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.3777,
+   "similarity": 0.8614
+  },
+  "aromatic/sp2 character": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.3438,
+   "similarity": 0.6902
+  },
+  "aromatic/sp2 hybridization descriptors": {
+   "kind": "aromatic",
+   "second_kind": "hybridization",
+   "second_similarity": 0.4484,
+   "similarity": 0.5316
+  },
+  "aromatic/sp2-hybridized": {
+   "kind": "aromatic",
+   "second_kind": "hybridization",
+   "second_similarity": 0.5386,
+   "similarity": 0.5914
+  },
+  "aromaticity flag": {
+   "kind": "aromatic",
+   "second_kind": "element",
+   "second_similarity": 0.3181,
+   "similarity": 0.762
+  },
+  "atom type/charge": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.5319,
+   "similarity": 0.8054
+  },
+  "atom types": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5541,
+   "similarity": 0.9689
+  },
+  "atomic": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5605,
+   "similarity": 0.7994
+  },
+  "atomic composition": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4954,
+   "similarity": 0.6718
+  },
+  "atomic coordinates": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5558,
+   "similarity": 0.6301
+  },
+  "atomic descriptor": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.539,
+   "similarity": 0.5678
+  },
+  "atomic element": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.6018,
+   "similarity": 0.8017
+  },
+  "atomic feature": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5105,
+   "similarity": 0.6111
+  },
+  "atomic features": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4846,
+   "similarity": 0.5642
+  },
+  "atomic identity": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4714,
+   "similarity": 0.6822
+  },
+  "atomic properties": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5008,
+   "similarity": 0.7291
+  },
+  "atomic type": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4765,
+   "similarity": 0.8925
+  },
+  "atomic_composition": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5313,
+   "similarity": 0.6341
+  },
+  "atomic_identity": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5198,
+   "similarity": 0.6735
+  },
+  "atomic_property": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5043,
+   "similarity": 0.6759
+  },
+  "atomic_type": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.5071,
+   "similarity": 0.7827
+  },
+  "atoms": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.6301,
+   "similarity": 0.7069
+  },
+  "attributes": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2796,
+   "similarity": 0.3873
+  },
+  "bond": {
+   "kind": "charge",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3205,
+   "similarity": 0.338
+  },
+  "carbon": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3449,
+   "similarity": 0.5409
+  },
+  "carbon count": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3181,
+   "similarity": 0.534
+  },
+  "character": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.335,
+   "similarity": 0.3909
+  },
+  "chem, O": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3834,
+   "similarity": 0.5217
+  },
+  "chemical counts": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.5344,
+   "similarity": 0.5601
+  },
+  "chemical element": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.473,
+   "similarity": 1.0
+  },
+  "chemical identity": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.4372,
+   "similarity": 0.5902
+  },
+  "chemical properties": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.4546,
+   "similarity": 0.6238
+  },
+  "chemical type": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.4778,
+   "similarity": 0.64
+  },
+  "chemical_identity": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.4513,
+   "similarity": 0.5682
+  },
+  "chemistry": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.4975,
+   "similarity": 0.6681
+  },
+  "chi": {
+   "kind": "chirality",
+   "second_kind": "dropped",
+   "second_similarity": 0.3128,
+   "similarity": 0.5691
+  },
+  "chiral indicator": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.3638,
+   "similarity": 0.7651
+  },
+  "chiral_center": {
+   "kind": "chirality",
+   "second_kind": "dropped",
+   "second_similarity": 0.2927,
+   "similarity": 0.7415
+  },
+  "classification": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.2416,
+   "similarity": 0.3077
+  },
+  "configuration": {
+   "kind": "dropped",
+   "second_kind": "hybridization",
+   "second_similarity": 0.2066,
+   "similarity": 0.2927
+  },
+  "coordinates x": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.2704,
+   "similarity": 0.935
+  },
+  "coordinates y": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.2022,
+   "similarity": 0.9475
+  },
+  "degree": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.2296,
+   "similarity": 0.2998
+  },
+  "element composition": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3386,
+   "similarity": 0.7579
+  },
+  "element_and_charge": {
+   "kind": "charge",
+   "second_kind": "element",
+   "second_similarity": 0.5656,
+   "similarity": 0.5744
+  },
+  "elemental": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4227,
+   "similarity": 0.6602
+  },
+  "elemental composition": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3524,
+   "similarity": 0.6676
+  },
+  "elemental identity": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4015,
+   "similarity": 0.5586
+  },
+  "elemental_identity": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4044,
+   "similarity": 0.5316
+  },
+  "explicit hydrogen": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.4162,
+   "similarity": 0.9712
+  },
+  "feature": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.3195,
+   "similarity": 0.3768
+  },
+  "flags": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.2067,
+   "similarity": 0.2252
+  },
+  "geometry": {
+   "kind": "dropped",
+   "second_kind": "chirality",
+   "second_similarity": 0.3147,
+   "similarity": 0.6011
+  },
+  "hybridization and aromaticity": {
+   "kind": "aromatic",
+   "second_kind": "hybridization",
+   "second_similarity": 0.6546,
+   "similarity": 0.723
+  },
+  "hybridization type": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.3197,
+   "similarity": 0.8899
+  },
+  "hybridization/aromaticity": {
+   "kind": "aromatic",
+   "second_kind": "hybridization",
+   "second_similarity": 0.6617,
+   "similarity": 0.7275
+  },
+  "hydrogen bond acceptor count": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.31,
+   "similarity": 0.6408
+  },
+  "hydrogen-bond acceptors": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3109,
+   "similarity": 0.5835
+  },
+  "hydrogen-bond donor": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3004,
+   "similarity": 0.5515
+  },
+  "hydrogen-bond donors": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3063,
+   "similarity": 0.555
+  },
+  "hydrogen_bond_donor": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3046,
+   "similarity": 0.5375
+  },
+  "index 5": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.3326,
+   "similarity": 0.5693
+  },
+  "label": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.3449,
+   "similarity": 0.3728
+  },
+  "loss of carbon (C)": {
+   "kind": "element",
+   "second_kind": "chirality",
+   "second_similarity": 0.211,
+   "similarity": 0.2562
+  },
+  "name": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.3367,
+   "similarity": 0.3392
+  },
+  "node_type": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.1659,
+   "similarity": 0.3872
+  },
+  "num_h_bond_donors": {
+   "kind": "hydrogens",
+   "second_kind": "chirality",
+   "second_similarity": 0.2429,
+   "similarity": 0.2654
+  },
+  "number of explicit hydrogens": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.3797,
+   "similarity": 0.9233
+  },
+  "oxidation state": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3217,
+   "similarity": 0.4204
+  },
+  "oxygen": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.3386,
+   "similarity": 0.427
+  },
+  "oxygen count": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.2791,
+   "similarity": 0.5677
+  },
+  "oxygen/carbon atoms": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.4449,
+   "similarity": 0.4894
+  },
+  "pi electrons": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.2764,
+   "similarity": 0.388
+  },
+  "polar surface area": {
+   "kind": "dropped",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.1462,
+   "similarity": 0.2694
+  },
+  "polar surface area (SP)": {
+   "kind": "dropped",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.1552,
+   "similarity": 0.2596
+  },
+  "pos": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.2562,
+   "similarity": 0.3194
+  },
+  "positional": {
+   "kind": "dropped",
+   "second_kind": "element",
+   "second_similarity": 0.3309,
+   "similarity": 0.8256
+  },
+  "saturation": {
+   "kind": "aromatic",
+   "second_kind": "chirality",
+   "second_similarity": 0.2632,
+   "similarity": 0.2852
+  },
+  "sp2 character": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2921,
+   "similarity": 0.3294
+  },
+  "sp2 hybridization": {
+   "kind": "hybridization",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.1778,
+   "similarity": 0.7264
+  },
+  "sp2 hybridization count": {
+   "kind": "hybridization",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2874,
+   "similarity": 0.6405
+  },
+  "sp2-hybridized": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.2095,
+   "similarity": 0.7225
+  },
+  "sp2/sp3 hybridization": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.1641,
+   "similarity": 0.7078
+  },
+  "sp3 character": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3005,
+   "similarity": 0.363
+  },
+  "sp3 count": {
+   "kind": "hydrogens",
+   "second_kind": "element",
+   "second_similarity": 0.2261,
+   "similarity": 0.3701
+  },
+  "sp3 hybridization count": {
+   "kind": "hybridization",
+   "second_kind": "hydrogens",
+   "second_similarity": 0.2709,
+   "similarity": 0.6287
+  },
+  "sp3/sp2 hybridization": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.1624,
+   "similarity": 0.7211
+  },
+  "sp3/sp2 hybridization character": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.2335,
+   "similarity": 0.5895
+  },
+  "sp_state": {
+   "kind": "hybridization",
+   "second_kind": "dropped",
+   "second_similarity": 0.2417,
+   "similarity": 0.3882
+  },
+  "substituent": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2223,
+   "similarity": 0.2782
+  },
+  "sulfur": {
+   "kind": "element",
+   "second_kind": "aromatic",
+   "second_similarity": 0.3876,
+   "similarity": 0.4155
+  },
+  "terminal aliphatic feature": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.2562,
+   "similarity": 0.3345
+  },
+  "tetrahedral chirality": {
+   "kind": "chirality",
+   "second_kind": "element",
+   "second_similarity": 0.3096,
+   "similarity": 0.7626
+  },
+  "to": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.3275,
+   "similarity": 0.346
+  },
+  "topology": {
+   "kind": "hybridization",
+   "second_kind": "element",
+   "second_similarity": 0.1969,
+   "similarity": 0.2237
+  },
+  "type adjustments": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3011,
+   "similarity": 0.3643
+  },
+  "unknown": {
+   "kind": "charge",
+   "second_kind": "dropped",
+   "second_similarity": 0.3195,
+   "similarity": 0.3473
+  },
+  "valence": {
+   "kind": "element",
+   "second_kind": "charge",
+   "second_similarity": 0.3078,
+   "similarity": 0.3275
+  },
+  "valency": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.3121,
+   "similarity": 0.3482
+  },
+  "weight": {
+   "kind": "element",
+   "second_kind": "dropped",
+   "second_similarity": 0.2729,
+   "similarity": 0.3784
+  },
+  "x, y coordinates": {
+   "kind": "dropped",
+   "second_kind": "chirality",
+   "second_similarity": 0.2064,
+   "similarity": 0.8729
+  },
+  "x-coordinate": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.2191,
+   "similarity": 0.9472
+  },
+  "x/y": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.2556,
+   "similarity": 0.5383
+  },
+  "y-coordinate": {
+   "kind": "dropped",
+   "second_kind": "charge",
+   "second_similarity": 0.201,
+   "similarity": 0.9426
+  }
+ },
+ "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+ "vocabulary": {
+  "aromatic": [
+   "aromatic",
+   "aromaticity",
+   "aromatic ring membership"
+  ],
+  "charge": [
+   "formal charge",
+   "charge"
+  ],
+  "chirality": [
+   "chirality",
+   "chiral tag",
+   "stereochemistry"
+  ],
+  "dropped": [
+   "coordinates",
+   "x coordinate",
+   "y coordinate",
+   "atom index",
+   "position"
+  ],
+  "element": [
+   "element",
+   "atom type",
+   "atomic number",
+   "chemical element",
+   "atom symbol"
+  ],
+  "hybridization": [
+   "hybridization",
+   "orbital hybridization",
+   "hybridization state"
+  ],
+  "hydrogens": [
+   "number of hydrogens",
+   "explicit hydrogens",
+   "hydrogen count"
+  ]
+ }
+}

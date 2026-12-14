@@ -176,10 +176,12 @@ def truth_events(truth, feature_map):
     return events
 
 
-def answer_events(raw_features, feature_map):
+def answer_events(raw_features, feature_map, resolve=None):
     """Atom events of a judge's raw features_changed list, read leniently.
 
-    Raises ValueError only when the list is not a list of objects with a node."""
+    ``resolve(name, feature_map)`` -> (kind, member) is asked about the names kind_of calls unknown (the soft
+    matcher of src/utils/soft_match.py); without it they stay unknown. Raises ValueError only when the list is
+    not a list of objects with a node."""
     if not isinstance(raw_features, list):
         raise ValueError('features_changed must be a list')
     events = set()
@@ -189,6 +191,8 @@ def answer_events(raw_features, feature_map):
             raise ValueError('Feature changes need a node')
         node = node_index(change['node'])
         kind, member = kind_of(change.get('feature', ''), feature_map)
+        if kind == 'unknown' and resolve is not None:
+            kind, member = resolve(change.get('feature', ''), feature_map)
         if kind is None:
             continue
         to = change.get('to')
