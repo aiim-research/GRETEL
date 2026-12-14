@@ -659,13 +659,14 @@ def pending(role, ids, runs, ready=False):
     return left
 
 
-def fleet_tasks(runs, tier=None, memory=None, roles=None):
+def fleet_tasks(runs, tier=None, memory=None, roles=None, ids=None):
     """The chains of a fleet with work left: per role and model, its ids and the runs that have it.
 
     ``tier`` keeps one memory class: its narrators and their self-evaluations, and the judges of that class and
     of the smaller ones, which only evaluate what is still missing (e.g. the small judge over the narrators of
     a larger class). ``memory`` replaces the budget of an id, in GiB. ``roles`` keeps only those roles
-    (generator, judge, self), e.g. a judge that should not wait for a narrator of its class to load."""
+    (generator, judge, self), e.g. a judge that should not wait for a narrator of its class to load. ``ids``
+    keeps only those model ids (a pilot of one model, without loading the others)."""
     memory = dict(memory or {})
     tasks = {}
     for run in runs:
@@ -678,6 +679,8 @@ def fleet_tasks(runs, tier=None, memory=None, roles=None):
             if roles is not None and role not in roles:
                 continue
             for entry in entries:
+                if ids is not None and entry['id'] not in ids:
+                    continue
                 if tier is not None:
                     if entry.get('tier') not in tiers:
                         raise ValueError(f'{entry["id"]} has no tier of {tiers}')
@@ -728,7 +731,7 @@ def queue_array(name, lines, listing, settings, maximum, cpu=False, node=None, a
     return job
 
 
-def fleet(runs, maximum, dry_run=False, tier=None, memory=None, node=None, roles=None):
+def fleet(runs, maximum, dry_run=False, tier=None, memory=None, node=None, roles=None, ids=None):
     """The work left in several prepared runs as throttled Slurm arrays, launched once and left running.
 
     A task is a chain: one model over every run, in the order given (e.g. Tree-Cycles, then BBBP, then AIDS),
@@ -746,7 +749,7 @@ def fleet(runs, maximum, dry_run=False, tier=None, memory=None, node=None, roles
     judge (GPT-OSS-120B, 70 GiB) finds within hours, and a later fleet queues the judge again for its cells."""
     if not dry_run:
         clear_stale_claims(runs)
-    tasks = fleet_tasks(runs, tier, memory, roles)
+    tasks = fleet_tasks(runs, tier, memory, roles, ids)
     if not tasks:
         print('Nothing left to queue' + (f' in tier {tier}' if tier else '')
               + (f' for the roles {",".join(roles)}: they have no work left' if roles
@@ -1072,6 +1075,7 @@ def main(argv=None):
     command.add_argument('--node', help='run the GPU tasks on this node')
     command.add_argument('--role', action='append', choices=('generator', 'judge', 'self'),
                          help='queue only this role; repeat for several (default: all)')
+    command.add_argument('--id', action='append', help='queue only this model id; repeat for several (default: all)')
     command.add_argument('--dry-run', action='store_true')
     command = commands.add_parser('fit')
     command.add_argument('--config', required=True)
@@ -1123,7 +1127,7 @@ def main(argv=None):
         memory = {tag: int(value) if value == int(value) else value for tag, value in memory.items()}
         if args.command == 'fleet':
             fleet([Path(r).resolve() for r in args.run_root], args.max, args.dry_run, args.tier, memory, args.node,
-                  args.role)
+                  args.role, args.id)
         else:
             fit(args.config, args.source, args.max, args.tier, args.model, memory, args.node, args.dry_run)
         return 0

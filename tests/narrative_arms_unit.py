@@ -438,6 +438,10 @@ class PaperMatrix(unittest.TestCase):
             self.assertEqual(len(commands), 1)
             self.assertIn('--job-name=pm-eva-m', commands[0])
             self.assertNotIn('--dependency', commands[0])
+            # One model id alone (a pilot): only its task.
+            lines = dry('m', memory={'big-judge': 80}, roles=['judge'], ids=['big-judge'])
+            self.assertEqual([line.split()[:4] for line in lines if line.startswith('    ')],
+                             [['judge', '80', str(80 * 1024 + 1024), 'big-judge']])
             lines = dry('m', roles=['generator'])
             self.assertEqual([line.split()[:4] for line in lines if line.startswith('    ')],
                              [['generator', '40', str(40 * 1024 + 1024), 'gen-b']])
