@@ -62,15 +62,7 @@ The first narrates `bbbp-desc` with Qwen3.5 2B, 4B and 9B, then GPT-OSS-20B judg
 
 For the record, this is the diagnosis of the logs you sent on 9 December (jobs 548170 and 548174, and 546916 and 546918 of 1 December): the retry of 19 November only matched the startup message, so a task that lost the memory later in the load ended without waiting again.
 
-**Step 6. What to send Rodrigo**, when the jobs of step 4 have ended on the four runs: one tarball, over WhatsApp, with the four runs as they are and the descriptor oracle.
-
-```bash
-cd ~/GRETEL
-tar czf narr-runs-$(date +%F).tar.gz lab/output/results/narr-local lab/output/results/narr-matrix/tcr64-20b-h200-longwait \
-  lab/data/cache/oracles/MolGenerator-a642d740347b743f6487163fbc21a55e
-```
-
-Why each part: GPT-OSS-120B judges the narratives your Qwen3.5 models wrote, and they exist only in your runs. `bbbp-desc` was prepared from pairs computed on your side, so it cannot be rebuilt elsewhere with the same pairs. The oracle file makes the Recourse replays use the same descriptor oracle as your judges. Rodrigo's copy becomes the one the tables are made from, so after this nothing has to come back to you.
+**Step 6. What to send Rodrigo**: a zip of the four runs as they are (`narr-local` and `narr-matrix/tcr64-20b-h200-longwait`, as on 6 December), over WhatsApp, and if the jobs of step 4 were still running on `bbbp-desc`, another one when they end. Why: GPT-OSS-120B also judges the narratives your Qwen3.5 models wrote, and they exist only in your runs; `bbbp-desc` was prepared from pairs computed on your side, so it cannot be rebuilt elsewhere with exactly the same pairs. Rodrigo's copy becomes the one the tables are made from, so after this nothing has to come back to you.
 
 ## Reference: the steps of 19 November
 

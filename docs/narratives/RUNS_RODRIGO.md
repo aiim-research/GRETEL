@@ -35,7 +35,7 @@ Classes `s` and `m` ran in Gianrico's account. Class `l` (Gemma-4-31B-it, the se
 2. Gemma's narratives.
 3. Over Gemma's narratives, every judge (GPT-OSS-20B with its sweep and its blind condition, GLM-4.7-Flash, GPT-OSS-120B with its sweep) and Gemma's self-evaluation, which loads Gemma again.
 
-If Gianrico's tarball leaves some cell of classes `s` or `m` incomplete, the fleets of steps 4 and 6 complete it here (they queue every judge of the classes up to `l` that has work left).
+If Gianrico's zip leaves some cell of classes `s` or `m` incomplete, the fleets of steps 4 and 6 complete it here (they queue every judge of the classes up to `l` that has work left).
 
 **Rules.** Only Slurm jobs compute; on the login node only git, `sbatch`, `squeue`, `scancel`, `tar` and the commands below that read JSON (`summary`, `pending`, `extend`, `fleet`). At most 10 jobs of this account at a time: the arrays below run at most 4 tasks together.
 
@@ -98,12 +98,12 @@ python scripts/paper_probe_matrix.py fit --config lab/config/narratives/matrix_l
 
 Its log ends with `FIT OK gpt-oss-20b: loaded in ... s`. `FIT FAILED` with a missing file means the cache or the revision of step 1 is wrong.
 
-**Step 3. The runs.** Gianrico sends one tarball when classes `s` and `m` have ended on the four runs (`RUNS_GIANRICO.md`, step 6): the four runs and the descriptor oracle, with the paths of his `~/GRETEL`. From the laptop, `scp narr-runs-<date>.tar.gz kalifano:GRETEL/`, then on kalifano:
+**Step 3. The runs.** Gianrico sends a zip of his four runs as they are (asked on 14 December), and a second one if classes `s` and `m` were still running when he made the first. The descriptor oracle is not in it and need not be: a logistic regression (lbfgs) on the training split of fold 0, with nothing random, which this account trains identically, in seconds, the first time a Recourse replay needs it. From the laptop, `scp narr-runs.zip kalifano:GRETEL/`, then on kalifano:
 
 ```bash
-cd ~/GRETEL
+cd ~/GRETEL && unzip -l narr-runs.zip | head      # the top folders: narr-local/ and narr-matrix/, as on 6 December
 ls -d lab/output/results/narr-local/{aids,bbbp,bbbp-desc} lab/output/results/narr-matrix 2>/dev/null   # nothing yet
-tar xzf narr-runs-<date>.tar.gz --exclude='._*' --exclude='.DS_Store'
+cd lab/output/results && unzip -q ~/GRETEL/narr-runs.zip -x '__MACOSX/*' '._*' '*/._*' '*.DS_Store' && cd ~/GRETEL
 TCR=lab/output/results/narr-matrix/tcr64-20b-h200-longwait
 R=lab/output/results/narr-local
 RUNS="--run-root $R/bbbp-desc --run-root $R/bbbp --run-root $TCR --run-root $R/aids"
@@ -111,7 +111,18 @@ python scripts/paper_probe_matrix.py extend --config lab/config/narratives/matri
 for r in $TCR $R/bbbp $R/aids $R/bbbp-desc; do echo "== $r"; python scripts/paper_probe_matrix.py summary --run-root $r; done
 ```
 
-The order of `$RUNS` is the order in which every model goes through the runs: the two BBBP runs first, because the comparison between the two oracles is the paper's central result and a task that ends early has done them. Each `summary` reads the run's frozen pairs from the copy itself (`frozen_path`), so it also proves that the copy is complete: "Narrators done" has the four Qwen3.5 and "missing" only Gemma. The `._*` files are macOS metadata that a tarball made on a Mac carries, and they look like JSON files to the globs, so they stay out.
+If the listing starts with `lab/output/results/`, unzip from `~/GRETEL` instead. A zip made on a Mac carries `__MACOSX/` and `._*` metadata files, which look like JSON files to the globs, so they stay out. The order of `$RUNS` is the order in which every model goes through the runs: the two BBBP runs first, because the comparison between the two oracles is the paper's central result and a task that ends early has done them. Each `summary` reads the run's frozen pairs from the copy itself (`frozen_path`), so it also proves that the copy is complete: "Narrators done" has the four Qwen3.5 and "missing" only Gemma.
+
+Whether classes `s` and `m` are finished in this copy (each command prints nothing when they are):
+
+```bash
+Q=qwen3.5-2b,qwen3.5-4b,qwen3.5-9b,qwen3.5-27b
+python scripts/paper_probe_matrix.py pending --role generator --ids $Q $RUNS
+python scripts/paper_probe_matrix.py pending --role self --ids $Q $RUNS
+python scripts/paper_probe_matrix.py pending --ready --role judge --ids gpt-oss-20b,gpt-oss-20b-sweep,gpt-oss-20b-blind,glm-4.7-flash $RUNS
+```
+
+If they print nothing, go on to step 4. If they list cells and Gianrico's jobs are still running, this copy is not the final one: launch nothing on it, and when the second zip arrives remove the four runs (`rm -r lab/output/results/narr-local/{aids,bbbp,bbbp-desc} lab/output/results/narr-matrix`, nothing of this account is in them yet) and unzip the new one. If his jobs have ended and cells are still listed, they were left incomplete there, and step 4 completes them here.
 
 **Step 4. GPT-OSS-120B**, now:
 
