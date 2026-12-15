@@ -77,9 +77,25 @@ fi
 waited=0
 watcher=''
 locked=0
+# The NVML index of the card that holds the job's CUDA device. The cards of kalifano are split into MIG
+# instances (one of full size per card): Slurm gives the job one instance and CUDA_VISIBLE_DEVICES=0, but
+# nvidia-smi still numbers the physical cards, so "-i 0" is the node's first card, not the job's. On 14
+# December a narrator waited four hours on the memory of the card where our judge was running, while its own
+# card was free. nvidia-smi -L lists only the job's instances, each under its card: the n-th instance listed
+# is CUDA device n. Without MIG it prints nothing and the index stays as it is.
+physical_gpu() {
+  nvidia-smi -L 2> /dev/null | awk -v want="$1" '
+    /^GPU [0-9]+:/ { parent = $2; sub(/:$/, "", parent) }
+    /MIG .*Device/ {
+      if ((want ~ /^MIG-/) ? index($0, want) > 0 : n == want) { print parent; exit }
+      n++
+    }'
+}
 gpu_wait() {
   gpu=${CUDA_VISIBLE_DEVICES:-0}
   gpu=${gpu%%,*}
+  card=$(physical_gpu "$gpu")
+  [ -z "$card" ] || gpu=$card
   uuid=$(nvidia-smi -i "$gpu" --query-gpu=uuid --format=csv,noheader 2> /dev/null | tr -d ' ' || true)
   need=${MIN_FREE_MB:-30000}
   step=${WAIT_STEP:-60}
