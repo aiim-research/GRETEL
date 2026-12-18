@@ -38,7 +38,7 @@ def entry_parameters(run, role, tag):
             'cache_dir': p.get('cache_dir', '~/projects/gretel-data/narratives/claude-cache')}
 
 
-def generation_prompts(run):
+def generation_prompts(run, narrators=None):
     """(system, prompt, seed) of every generation call of the run, in the order of regenerate_saved, with
     the seed it would pass (None for the base sample)."""
     from scripts.paper_probe_matrix import frozen_dumps
@@ -53,7 +53,7 @@ def generation_prompts(run):
     return items
 
 
-def judge_prompts(run, tag, source):
+def judge_prompts(run, tag, source, narrators=None):
     """(system, prompt, None) of every call of judge `tag`, taken from the records of judge `source` in the
     cells that `tag` evaluates, restricted to the conditions and arms of `tag`'s Recourse configuration."""
     from scripts.paper_probe_matrix import judges_cell
@@ -69,6 +69,8 @@ def judge_prompts(run, tag, source):
     items = []
     for generator in config['generators']:
         g = generator['id']
+        if narrators and g not in narrators:
+            continue
         if not judges_cell(config, g, tag):
             continue
         for condition in tags:
@@ -89,6 +91,7 @@ def main():
     parser.add_argument('--generator')
     parser.add_argument('--judge')
     parser.add_argument('--from', dest='source', help='the judge whose records give the prompts')
+    parser.add_argument('--narrator', action='append', help='only these narrators (a judge fill); repeatable')
     parser.add_argument('--limit', type=int)
     parser.add_argument('--jobs', type=int, default=6)
     parser.add_argument('--dry-run', action='store_true')
@@ -103,8 +106,8 @@ def main():
         if settings not in (None, params):
             raise SystemExit('The runs configure this model differently')
         settings = params
-        items = generation_prompts(run) if args.generator else judge_prompts(run, tag, args.source)
-        print(f'{run.name}: {len(items)} prompts', flush=True)
+        items = generation_prompts(run) if args.generator else judge_prompts(run, tag, args.source, args.narrator)
+        print(f'{run.name}: {len(items)} prompts' + (f" ({', '.join(args.narrator)})" if args.narrator else ''), flush=True)
         work.extend(items)
     seen, unique = set(), []
     for item in work:

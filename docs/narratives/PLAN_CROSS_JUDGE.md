@@ -69,3 +69,30 @@ Prompts are large (about 14 000 tokens for narration, 8 800 for judging), which 
 - Cache: `~/projects/gretel-data/narratives/claude-cache` (outside the repository, like the rest of the data).
 - Runs: `narr-local/bbbp` and `narr-local/bbbp-desc` of Gianrico's batch of 16 December, extended on 17 December with these two entries.
 - `fleet` never queues a model marked `local`: Claude runs on the machine that has the CLI, with `run-chain`.
+
+## 7. Result of cell A, 18 December 2026
+
+Three fills of `claude-fable-5-2-judge-blind`, effort high (the runs' configurations were frozen with it before the change to medium, and the script reports the effort it uses), blind domain, minimized arm, over the narratives that already existed. 404 calls, none failed, **404 of 404 answers readable by the probe** (GPT-OSS-20B leaves about 4 % unreadable, Gemma-4-12B about 9 %), 4 reuses of the forbidden original edit set in 202 judged molecules.
+
+| Oracle | Judge | Narrator | n | With | Without | Gain | p |
+|---|---|---|---|---|---|---|---|
+| GCN | Fable | 2B | 50 | 0.16 | 0.10 | +0.06 | 0.45 |
+| GCN | GPT-OSS-20B | 2B | 50 | 0.08 | 0.08 | +0.00 | 1.00 |
+| Descriptors | Fable | 2B | 50 | 0.48 | 0.44 | +0.04 | 0.82 |
+| Descriptors | GPT-OSS-20B | 2B | 50 | 0.14 | 0.10 | +0.04 | 0.73 |
+| **Descriptors** | **Fable** | **27B** | **102** | **0.46** | **0.47** | **-0.01** | **1.00** |
+| Descriptors | GPT-OSS-20B | 27B | 102 | 0.13 | 0.13 | +0.00 | 1.00 |
+
+**The prediction of section 3 is refuted.** It said cell A would give +0.10 to +0.25 under the descriptor oracle. With the best narrator and 102 molecules it gives -0.01, with 17 molecules won against 18 lost, so this is not low power: the effect is absent.
+
+**What the cell did find, and it is the result worth reporting.** The strong judge is a far better actor: it reaches 0.46 against the 20B's 0.13 on the same molecules, and 0.44 to 0.47 **without any explanation**, above the 0.32 the ceiling script estimated for following the oracle's rule. The descriptor oracle decides with TPSA, donors, acceptors, size and halogens, which are the textbook rules of blood-brain barrier penetration, so a frontier model reconstructs the mechanism by itself even when the domain text is blind. The control arm stops being a control: the reader already holds what the explanation would tell it.
+
+The control arm does not depend on the narrator (its prompt carries no narrative), which the fills showed directly: the 27B fill found 50 of its prompts already cached from the 2B fill. So the comparison is of one number against a fixed baseline of 0.47, and the explanation does not beat it with either narrator (0.44 with 27B, 0.48 with 2B on the same 50 molecules).
+
+Conditionally the explanation is not inert: where the control fails it rescues 31 % of the molecules under the descriptor oracle (17 of 54) against 11 % under the GCN. It also loses about as many as it wins (17 against 18), so the net is zero. It moves the judge, it does not improve it.
+
+**The condition of validity this adds to the paper.** Recourse needs a reader able to act but that does not already know the mechanism. With an oracle whose rule is common domain knowledge, a frontier reader solves the control on its own and the probe has no room left. Tree-Cycles' rule is arbitrary and synthetic, no such shortcut exists, and the probe measures there. This is a condition anyone using the probe has to check, not a defect of this run.
+
+It also gives the likeliest reading of track B's +0.24: there the narrator was Opus, of the judge's own family, which is why that control can never be a cell of the paper.
+
+**What is left of the cross design: cell B.** The reader is not the bottleneck under the descriptor oracle, because a strong reader needs no help. The remaining question is the other end: whether an Opus narrative carries something the Qwen ones do not, enough for the open judges (whose control sits at 0.13) to use. That is the only cell of the design that can still turn Recourse into a positive result, and its control arm is already measured.
