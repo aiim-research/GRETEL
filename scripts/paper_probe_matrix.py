@@ -681,6 +681,10 @@ def fleet_tasks(runs, tier=None, memory=None, roles=None, ids=None):
             for entry in entries:
                 if ids is not None and entry['id'] not in ids:
                     continue
+                # A local model (the Claude CLI) runs on the machine that has it, with run-chain, never in a
+                # GPU queue.
+                if entry.get('local'):
+                    continue
                 if tier is not None:
                     if entry.get('tier') not in tiers:
                         raise ValueError(f'{entry["id"]} has no tier of {tiers}')
