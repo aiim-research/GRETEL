@@ -18,6 +18,10 @@ with open(log, 'a') as f:
     f.write(json.dumps({'args': args, 'cwd': os.getcwd(), 'prompt': prompt}) + '\n')
 model = args[args.index('--model') + 1]
 system = args[args.index('--system-prompt') + 1]
+if prompt.startswith('BILL'):
+    print(json.dumps({'type': 'result', 'subtype': 'error_during_execution', 'is_error': True,
+                      'result': 'Your credit balance is too low to run this request.'}))
+    sys.exit(1)
 if prompt.startswith('FAIL'):
     print(json.dumps({'type': 'result', 'subtype': 'error_during_execution', 'is_error': True, 'result': 'boom'}))
     sys.exit(1)
@@ -89,6 +93,11 @@ class ClaudeCLITest(unittest.TestCase):
             claude_cli.ask('m', 'high', 'SYS', 'FAIL now', None, self.cache, retries=1, retry_sleep=0)
         self.assertEqual(len(self.calls()), 2)
         self.assertIsNone(claude_cli.read_cached(self.cache, 'm', 'high', 'SYS', 'FAIL now'))
+
+    def test_billing_refusal_stops_without_retry(self):
+        with self.assertRaises(claude_cli.BillingStop):
+            claude_cli.ask('m', 'high', 'SYS', 'BILL me', None, self.cache, retries=5, retry_sleep=0)
+        self.assertEqual(len(self.calls()), 1, 'a billing refusal is never retried')
 
     def test_explain_many_order_and_seeds(self):
         llm = claude_cli.ClaudeCLILLM.__new__(claude_cli.ClaudeCLILLM)

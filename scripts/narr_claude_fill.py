@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.LLMexplaneability.claude_cli import ask, read_cached  # noqa: E402
+from src.LLMexplaneability.claude_cli import BillingStop, ask, read_cached  # noqa: E402
 
 
 def entry_parameters(run, role, tag):
@@ -125,6 +125,14 @@ def main():
             for done, future in enumerate(as_completed(futures), 1):
                 try:
                     future.result()
+                except BillingStop as exc:
+                    # Rodrigo's hard rule: nothing here may cost the company money. A refusal about credit,
+                    # billing or a usage limit stops the batch; what is answered stays in the cache.
+                    for pending in futures:
+                        pending.cancel()
+                    print('STOPPED, a call was refused for credit, billing or usage:', exc, flush=True)
+                    print('Nothing was retried. Tell Rodrigo before running this again.', flush=True)
+                    return 2
                 except Exception as exc:
                     failures += 1
                     print('FAILED:', exc, flush=True)

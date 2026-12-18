@@ -44,6 +44,22 @@ from src.core.llm_base import LLM
 
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 
+# Rodrigo's hard rule: a run of this backend may never cost the company money on top of his subscription.
+# The calls go through the CLI's stored credentials (no ANTHROPIC_API_KEY, no apiKeyHelper), so they spend
+# the plan's usage and nothing else, and reaching its limit fails the call instead of billing extra. If a
+# message about credit, billing or a usage limit does come back, the run stops at once instead of retrying:
+# retrying would at best waste the wait and at worst keep spending something nobody approved.
+BILLING = ('credit balance', 'billing', 'overage', 'extra usage', 'usage limit', 'rate limit', 'quota',
+           'payment', 'insufficient')
+
+
+class BillingStop(RuntimeError):
+    """A refusal about credit, billing or a usage limit: never retried, and it stops a batch."""
+
+
+def _billing_refusal(message):
+    return any(word in str(message).lower() for word in BILLING)
+
 
 def cache_key(model, effort, system, prompt, seed=None):
     return hashlib.sha256(json.dumps([model, effort, system, prompt, seed]).encode()).hexdigest()
@@ -74,8 +90,9 @@ def call_cli(model, effort, system, prompt, timeout=1800, executable='claude'):
             raise RuntimeError(f'claude -p exited {done.returncode} without a JSON result: '
                                f'{(done.stderr or done.stdout)[-500:]}')
         if done.returncode != 0 or result.get('is_error') or result.get('subtype') != 'success':
-            raise RuntimeError(f'claude -p failed ({result.get("subtype")}, {result.get("api_error_status")}): '
-                               f'{str(result.get("result"))[:500]}')
+            message = (f'claude -p failed ({result.get("subtype")}, {result.get("api_error_status")}): '
+                       f'{str(result.get("result"))[:500]}')
+            raise (BillingStop if _billing_refusal(message) else RuntimeError)(message)
         return result
     finally:
         shutil.rmtree(neutral, ignore_errors=True)
@@ -95,6 +112,8 @@ def ask(model, effort, system, prompt, seed=None, cache_dir='~/claude-cache', of
         try:
             result = call_cli(model, effort, system, prompt, timeout, executable)
             break
+        except BillingStop:
+            raise
         except (RuntimeError, subprocess.TimeoutExpired) as exc:
             last = exc
             if attempt < retries:

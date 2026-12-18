@@ -45,7 +45,9 @@ The matrix treats Claude as one more model (`src/LLMexplaneability/claude_cli.py
 - The records are the matrix's own, so `narr_paper_numbers.py` counts these cells like the rest.
 - Checked end to end on 17 December: the answers of GPT-OSS-20B served through this path reproduce its Recourse records exactly, 612 of 612 in `bbbp` and `bbbp-desc`, same status and same outcome. The path changes nothing.
 
-**Effort medium** (decided on 18 December, for cost). **Sampling cannot be set through the CLI: no temperature, no top_p, no seed.** The paper must say it: the Claude cells are not reproducible the way the local ones are, and what makes them auditable is the cache of the exact answers, not a seed.
+**Effort medium** (decided on 18 December, for cost).
+
+**No cost to the company (hard rule, Rodrigo, 18 December).** The calls go through the CLI's stored subscription credentials: checked that `ANTHROPIC_API_KEY` is not set and no settings file defines `apiKeyHelper`, and the CLI reports `extra_usage_disabled`, so reaching the plan's limit fails the call instead of billing extra. `ANTHROPIC_API_KEY` is never set to make a run go through. A refusal about credit, billing or a usage limit raises `BillingStop`, which is never retried and stops the whole batch, leaving what was answered in the cache. **Sampling cannot be set through the CLI: no temperature, no top_p, no seed.** The paper must say it: the Claude cells are not reproducible the way the local ones are, and what makes them auditable is the cache of the exact answers, not a seed.
 
 ## 5. Cost and the pilot
 
