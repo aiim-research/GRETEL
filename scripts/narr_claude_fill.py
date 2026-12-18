@@ -38,16 +38,26 @@ def entry_parameters(run, role, tag):
             'cache_dir': p.get('cache_dir', '~/projects/gretel-data/narratives/claude-cache')}
 
 
-def generation_prompts(run, narrators=None):
-    """(system, prompt, seed) of every generation call of the run, in the order of regenerate_saved, with
-    the seed it would pass (None for the base sample)."""
+def generation_prompts(run, arms=None, directions=None):
+    """(system, prompt, seed) of the generation calls of the run, in the order of regenerate_saved, with the
+    seed it would pass (None for the base sample).
+
+    ``arms`` and ``directions`` keep part of them. Recourse reads only the `direct` narrative of its arm
+    (`src/utils/probe_inputs.py`), so --arm minimized --direction direct fills a Recourse-only cell with
+    about a ninth of the calls. The directions left out come back as `model_error`, which marks the other
+    probes' records of that run and nothing else: the arm's `input_status` stays `success`, which is what
+    Recourse reads. Use the whole fill for a run whose Reconstruction or Consistency cells matter."""
     from scripts.paper_probe_matrix import frozen_dumps
     items = []
     for path, payload, _ in frozen_dumps(run):
         for record in payload['data']['counterfactuals']:
             if record.get('input_status', record.get('status')) != 'success':
                 continue
+            if arms and record.get('arm') not in arms:
+                continue
             for direction in record.get('directions', ('direct', 'inverse')):
+                if directions and direction not in directions:
+                    continue
                 request = record[direction + '_generation']['judge_request']
                 items.append((request['system'], request['prompt'], request.get('seed_offset', 0) or None))
     return items
@@ -92,6 +102,9 @@ def main():
     parser.add_argument('--judge')
     parser.add_argument('--from', dest='source', help='the judge whose records give the prompts')
     parser.add_argument('--narrator', action='append', help='only these narrators (a judge fill); repeatable')
+    parser.add_argument('--arm', action='append', help='only these arms (a generator fill); repeatable')
+    parser.add_argument('--direction', action='append',
+                        help='only these generation directions (a generator fill); Recourse needs only direct')
     parser.add_argument('--limit', type=int)
     parser.add_argument('--jobs', type=int, default=6)
     parser.add_argument('--dry-run', action='store_true')
@@ -106,8 +119,10 @@ def main():
         if settings not in (None, params):
             raise SystemExit('The runs configure this model differently')
         settings = params
-        items = generation_prompts(run) if args.generator else judge_prompts(run, tag, args.source, args.narrator)
-        print(f'{run.name}: {len(items)} prompts' + (f" ({', '.join(args.narrator)})" if args.narrator else ''), flush=True)
+        items = (generation_prompts(run, args.arm, args.direction) if args.generator
+                 else judge_prompts(run, tag, args.source, args.narrator))
+        limits = args.narrator or (args.arm or []) + (args.direction or [])
+        print(f'{run.name}: {len(items)} prompts' + (f" ({', '.join(limits)})" if limits else ''), flush=True)
         work.extend(items)
     seen, unique = set(), []
     for item in work:

@@ -113,7 +113,7 @@
       "class": "src.LLMexplaneability.claude_cli.ClaudeCLILLM",
       "parameters": {
         "model": "claude-opus-5-5",
-        "effort": "medium",
+        "effort": "high",
         "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
         "jobs": 6
       }
@@ -444,13 +444,46 @@
       }
     },
     {
+      "id": "claude-fable-5-2-judge",
+      "family": "claude",
+      "local": true,
+      "class": "src.LLMexplaneability.claude_cli.ClaudeCLILLM",
+      "parameters": {
+        "model": "claude-fable-5-2",
+        "effort": "high",
+        "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
+        "jobs": 6
+      },
+      "source_filter": [
+        "narr-tcr64_dce_lclsf"
+      ],
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": "record"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "claude-fable-5-2-judge-blind",
       "family": "claude",
       "local": true,
       "class": "src.LLMexplaneability.claude_cli.ClaudeCLILLM",
       "parameters": {
         "model": "claude-fable-5-2",
-        "effort": "medium",
+        "effort": "high",
         "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
         "jobs": 6
       },

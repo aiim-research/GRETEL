@@ -96,3 +96,32 @@ Conditionally the explanation is not inert: where the control fails it rescues 3
 It also gives the likeliest reading of track B's +0.24: there the narrator was Opus, of the judge's own family, which is why that control can never be a cell of the paper.
 
 **What is left of the cross design: cell B.** The reader is not the bottleneck under the descriptor oracle, because a strong reader needs no help. The remaining question is the other end: whether an Opus narrative carries something the Qwen ones do not, enough for the open judges (whose control sits at 0.13) to use. That is the only cell of the design that can still turn Recourse into a positive result, and its control arm is already measured.
+
+## 8. The controls still missing, registered on 18 December 2026
+
+Cell A answered the question it was asked and raised a sharper one, which Rodrigo put plainly: if Recourse needs a structural oracle, a good enough narrator and a judge that is not too good, it measures in a band too narrow to be of use to anybody. Two of those three do not survive the data.
+
+- **"A good enough narrator" is not supported.** On Tree-Cycles the 2B narrator, the weakest, gives +0.12 with p 0.017 under GPT-OSS-20B and +0.26 under Gemma-4-12B. Where there is headroom, a weak narrator shows the effect. The condition came from reading track B, and the matrix contradicts it.
+- **"A structural oracle" is not a restriction on the probe, it is what the probe reports about the oracle.** The ceiling script measures it without any judge, and an oracle with no transferable mechanism is a finding about that model: no explanation of its decisions can be acted on.
+- **What is left is not "a judge that is not too good", it is that the control arm has headroom**, and it is measured by running the control alone, before anything else. Tree-Cycles makes the distinction clear: its mechanism is stated in the domain text, so the reader knows the rule, and the control still sits at 0.44 against 0.56 with the explanation, because knowing the rule is not executing it. Under the descriptor oracle Fable both knows the rule and executes it, and the control reaches 0.47.
+
+So the probe measures the **marginal utility of an explanation to a given reader**, and marginal utility is reader-relative by definition. Zero gain for a reader that already knows the mechanism is the correct answer, not a failure of the metric. The gap in the data is that a frontier reader has only ever been tested where there was no headroom.
+
+### Control 1: a frontier judge where there is headroom (Fable on Tree-Cycles)
+
+`claude-fable-5-2-judge` over the Tree-Cycles narratives, condition `ctx-off_mode-dict_k-record`, minimized arm, full domain, which is the condition that gives +0.27 for GPT-OSS-20B and +0.46 for Gemma-4-12B with the 27B narrator. 200 calls for the 27B narrator alone, 445 for the four.
+
+**Prediction, registered before the calls:** Fable gains on Tree-Cycles, by at least as much as GPT-OSS-20B's +0.27, with a control arm clearly below 1 (the 20B's is 0.61). Both outcomes are informative and both are reported:
+
+- **It gains.** The probe works with a frontier reader, the objection that it only works with weak judges falls, and the single condition of validity is the headroom of the control, measured before the probe like the baseline of any controlled experiment.
+- **It does not gain.** Then the limitation is the frontier reader itself and not the domain, Rodrigo's worry is right, and the paper reports it as a known limit with the measurement behind it.
+
+### Control 2: cell B made affordable (Opus narrating, open judges)
+
+Recourse reads only the `direct` narrative of its arm, so a Recourse-only narrator fill is `--arm minimized --direction direct`: **102 calls instead of 916** in `bbbp-desc`, which is what made the first attempt unaffordable (it was stopped on 18 December after about 10 % of the week and nearly the whole 5-hour window). The directions left out come back as `model_error` and mark only the other probes' records of that run, never Recourse's: the arm's `input_status` stays `success`, which is what the probe reads. The narration runs here, the judging runs on the GPU and costs nothing, so cell B is now two cheap steps instead of one expensive one.
+
+**Prediction, registered before the calls:** GPT-OSS-20B, whose control sits at 0.13 with plenty of headroom, gains with Opus narratives where it gained nothing with Qwen ones. If it does, explanation quality is the bottleneck for a weak reader and Recourse is a positive result on molecules; if it does not, the oracle's ceiling is the whole story and the paper says so.
+
+### Pace
+
+The binding limit is the 5-hour window, not the weekly one, and Opus costs far more per call than Fable (see the memory note of 18 December). Each batch goes with 3 or 4 calls at once, one batch at a time, and Rodrigo reads the real consumption before the next. `scripts/narr_claude_fill.py` is resumable: what is answered stays in the cache and a second run only asks for what is missing.
