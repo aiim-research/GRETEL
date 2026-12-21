@@ -310,6 +310,14 @@ def check_models(config):
         for judge in config['judges']:
             if generator['parameters']['model'] == judge['parameters']['model'] and generator['family'] != judge['family']:
                 raise ValueError(f'{generator["id"]} and {judge["id"]} are one model with two families')
+    # A local model (the Claude CLI) answers only from its cache when the matrix runs it: a replay must never
+    # spend the user's subscription on prompts nobody asked for. Filling the cache is an explicit step, with
+    # scripts/narr_claude_fill.py, which says how many calls it is about to make. On 18 December a replay
+    # without this made about 105 unasked calls for the probes that run was not going to score.
+    for entry in config['generators'] + config['judges']:
+        if entry.get('local') and entry['parameters'].get('offline') is not True:
+            raise ValueError(f'{entry["id"]} is local, so it needs "offline": true in its parameters: the '
+                             'matrix reads the cache and scripts/narr_claude_fill.py fills it')
     validate_resources(config)
 
 
@@ -360,7 +368,14 @@ def extend(run, config_path):
             config[role].remove(entry)
             removed.append(f'{role[:-1]}:{tag}')
     resources = ('tier', 'gpu_memory_gb')
-    model = lambda entry: {key: value for key, value in entry.items() if key not in resources}
+    # How a model is run, as opposed to which model it is: these change nothing in what it answers, so a run
+    # takes their new values instead of refusing them (offline above all, which decides whether a replay may
+    # call at all). cache_dir is not here on purpose: it chooses which answers are found.
+    runtime = ('offline', 'jobs', 'timeout', 'retries', 'retry_sleep')
+    def model(entry):
+        rest = {key: value for key, value in entry.items() if key not in resources}
+        rest['parameters'] = {k: v for k, v in rest.get('parameters', {}).items() if k not in runtime}
+        return rest
     added = []
     for role in ('generators', 'judges'):
         known = {entry['id']: entry for entry in config[role]}
@@ -372,14 +387,21 @@ def extend(run, config_path):
                 raise ValueError(f'{entry["id"]} is in the run with another configuration; a changed model needs a new id')
             else:
                 known[entry['id']].update({key: entry[key] for key in resources if key in entry})
+                known[entry['id']]['parameters'].update(
+                    {key: entry['parameters'][key] for key in runtime if key in entry['parameters']})
     config['slurm'] = new['slurm']
     check_models(config)
     for role, entry in added:
         if role == 'judge' and 'probes' in entry:
             validate_configuration(entry, list(entry['probes']))
-        write_json(run / 'configs' / (role + '-' + entry['id'] + '.json'), model_config(config, entry, role))
-        if role == 'generator' and 'self_evaluation' in config:
-            write_json(run / 'configs' / ('self-' + entry['id'] + '.json'), self_config(config, entry))
+    # Every model's configuration file is rewritten, not only the added ones: an entry that stays keeps the
+    # same model (that is what the check above enforces), so the only thing that can differ is how it is run
+    # (the runtime keys), and a stale file would still let the next pass use the old value.
+    for role, entries in (('generator', config['generators']), ('judge', config['judges'])):
+        for entry in entries:
+            write_json(run / 'configs' / (role + '-' + entry['id'] + '.json'), model_config(config, entry, role))
+            if role == 'generator' and 'self_evaluation' in config:
+                write_json(run / 'configs' / ('self-' + entry['id'] + '.json'), self_config(config, entry))
     manifest.setdefault('extensions', []).append({
         'time': datetime.now(timezone.utc).isoformat(), 'added': [f'{role}:{entry["id"]}' for role, entry in added],
         'removed': removed,

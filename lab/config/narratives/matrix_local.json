@@ -115,7 +115,8 @@
         "model": "claude-opus-5-5",
         "effort": "high",
         "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
-        "jobs": 6
+        "jobs": 6,
+        "offline": true
       }
     },
     {
@@ -452,7 +453,8 @@
         "model": "claude-fable-5-2",
         "effort": "high",
         "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
-        "jobs": 6
+        "jobs": 6,
+        "offline": true
       },
       "source_filter": [
         "narr-tcr64_dce_lclsf"
@@ -485,7 +487,8 @@
         "model": "claude-fable-5-2",
         "effort": "high",
         "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
-        "jobs": 6
+        "jobs": 6,
+        "offline": true
       },
       "source_filter": [
         "narr-bbbp_dce_lclsf",

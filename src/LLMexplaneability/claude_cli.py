@@ -57,6 +57,10 @@ class BillingStop(RuntimeError):
     """A refusal about credit, billing or a usage limit: never retried, and it stops a batch."""
 
 
+class NotCached(RuntimeError):
+    """Offline, and this prompt has no answer in the cache. In a batch it marks that prompt alone."""
+
+
 def _billing_refusal(message):
     return any(word in str(message).lower() for word in BILLING)
 
@@ -106,7 +110,7 @@ def ask(model, effort, system, prompt, seed=None, cache_dir='~/claude-cache', of
     if path.exists():
         return json.loads(path.read_text())['result']
     if offline:
-        raise RuntimeError(f'No cached answer for {model} ({key[:12]}) and offline is set')
+        raise NotCached(f'No cached answer for {model} ({key[:12]}) and offline is set')
     last = None
     for attempt in range(retries + 1):
         try:
@@ -169,6 +173,15 @@ class ClaudeCLILLM(LLM):
             raise ValueError('One seed per prompt')
         # The probe's base seed is the default sample: seed 0 and None are one entry.
         seeds = [None if not seed else seed for seed in seeds]
+        def answer(item):
+            (system, prompt), seed = item
+            try:
+                return ask(self.model, self.effort, system, prompt, seed, **self.options)
+            except NotCached:
+                # Not a failure of the batch: this prompt was not filled. None makes call_many record a
+                # model_error for it alone, so the prompts that are filled keep their answers. A partial fill
+                # is the normal case here (Recourse reads one direction of one arm, and that is all we pay
+                # for), and whoever reads the records sees exactly which cells have no narrative.
+                return None
         with ThreadPoolExecutor(max(1, min(self.jobs, len(pairs)))) as pool:
-            return list(pool.map(lambda item: ask(self.model, self.effort, item[0][0], item[0][1], item[1],
-                                                  **self.options), zip(pairs, seeds)))
+            return list(pool.map(answer, zip(pairs, seeds)))

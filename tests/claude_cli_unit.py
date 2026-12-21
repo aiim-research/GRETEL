@@ -1,5 +1,6 @@
 """Unit tests of the Claude CLI backend (src/LLMexplaneability/claude_cli.py) with a fake `claude` executable,
 and of fleet skipping local models. Run with: python -m unittest tests.claude_cli_unit"""
+import copy
 import json
 import os
 import stat
@@ -8,6 +9,8 @@ import unittest
 from pathlib import Path
 
 from src.LLMexplaneability import claude_cli
+
+ROOT = Path(__file__).resolve().parents[1]
 
 FAKE = r'''#!/usr/bin/env python3
 import json, os, sys, uuid
@@ -99,6 +102,18 @@ class ClaudeCLITest(unittest.TestCase):
             claude_cli.ask('m', 'high', 'SYS', 'BILL me', None, self.cache, retries=5, retry_sleep=0)
         self.assertEqual(len(self.calls()), 1, 'a billing refusal is never retried')
 
+    def test_a_partial_cache_marks_only_the_missing_prompts(self):
+        llm = claude_cli.ClaudeCLILLM.__new__(claude_cli.ClaudeCLILLM)
+        llm.model, llm.effort, llm.jobs = 'm', 'high', 2
+        llm.options = {'cache_dir': self.cache, 'offline': False, 'timeout': 60, 'retries': 0, 'retry_sleep': 0}
+        llm.explain_many([('S', 'filled')])              # one prompt is in the cache, the others are not
+        llm.options['offline'] = True
+        answers = llm.explain_many([('S', 'missing one'), ('S', 'filled'), ('S', 'missing two')])
+        self.assertIsNone(answers[0])
+        self.assertIn('filled', answers[1])
+        self.assertIsNone(answers[2])
+        self.assertEqual(len(self.calls()), 1, 'offline never calls')
+
     def test_explain_many_order_and_seeds(self):
         llm = claude_cli.ClaudeCLILLM.__new__(claude_cli.ClaudeCLILLM)
         llm.model, llm.effort, llm.jobs = 'm', 'high', 4
@@ -111,6 +126,33 @@ class ClaudeCLITest(unittest.TestCase):
         self.assertNotEqual(answers[0], answers[2])
         self.assertEqual(llm.explain_many([('S', 'a')]), [answers[0]])
         self.assertEqual(len(self.calls()), 4)
+
+
+class LocalModelsNeverCall(unittest.TestCase):
+
+    def test_check_models_refuses_a_local_entry_that_could_call(self):
+        from scripts import paper_probe_matrix as matrix
+        local = {'family': 'claude', 'local': True, 'class': 'src.LLMexplaneability.claude_cli.ClaudeCLILLM',
+                 'parameters': {'model': 'claude-x', 'offline': True}}
+        config = {'slurm': {'tiers': ['s']}, 'generators': [{'id': 'claude-x', **copy.deepcopy(local)}],
+                  'judges': [], 'model_defaults': {}}
+        matrix.check_models(config)                      # offline true is accepted
+        for value in (False, None):
+            broken = copy.deepcopy(config)
+            if value is None:
+                broken['generators'][0]['parameters'].pop('offline')
+            else:
+                broken['generators'][0]['parameters']['offline'] = value
+            with self.assertRaises(ValueError) as caught:
+                matrix.check_models(broken)
+            self.assertIn('offline', str(caught.exception))
+
+    def test_the_shipped_configuration_keeps_every_local_model_offline(self):
+        config = json.loads((ROOT / 'lab/config/narratives/matrix_local.json').read_text())
+        local = [e for e in config['generators'] + config['judges'] if e.get('local')]
+        self.assertTrue(local, 'the configuration should still have the Claude entries')
+        for entry in local:
+            self.assertIs(entry['parameters'].get('offline'), True, entry['id'])
 
 
 class FleetSkipsLocalModels(unittest.TestCase):
