@@ -337,6 +337,67 @@
       }
     },
     {
+      "id": "gpt-oss-20b-sweep-opaque",
+      "family": "gpt-oss",
+      "tier": "s",
+      "gpu_memory_gb": 22,
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "max_new_tokens": 4096,
+        "reasoning_effort": "low"
+      },
+      "source_filter": [
+        "narr-tcr64_dce_lclsf",
+        "narr-bbbp-desc_dce_lclsf"
+      ],
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 1,
+              "domain": "opaque"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 2,
+              "domain": "opaque"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 3,
+              "domain": "opaque"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 5,
+              "domain": "opaque"
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 8,
+              "domain": "opaque"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "glm-4.7-flash",
       "family": "glm",
       "tier": "m",
@@ -542,6 +603,38 @@
               "mode": "dict",
               "budget": "record",
               "domain": "blind"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "claude-fable-5-2-judge-opaque",
+      "family": "claude",
+      "local": true,
+      "class": "src.LLMexplaneability.claude_cli.ClaudeCLILLM",
+      "parameters": {
+        "model": "claude-fable-5-2",
+        "effort": "high",
+        "cache_dir": "~/projects/gretel-data/narratives/claude-cache",
+        "jobs": 6,
+        "offline": true
+      },
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": "record",
+              "domain": "opaque"
             }
           ]
         }
