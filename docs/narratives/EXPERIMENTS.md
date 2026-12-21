@@ -403,3 +403,15 @@ The context cannot be cut to save KV cache: the longest prompts really are that 
 **What it buys the paper.** A table of where each model stops instead of a table of whether it passes, which is what lets a reader re-level the benchmark for a model that does not exist yet. It also answers the reviewer who notices the 1.00 cells.
 
 **Open check, cheaper and first.** A frontier reader has never been run on Reconstruction or Consistency, only on Recourse. If it saturates those as well, the axis above is not optional. That check is a few hundred calls on one narrator and should come before the rest.
+
+## 19. The opaque domain, 21 December 2026
+
+**What was missing.** Recourse ran in two conditions, with the full domain text and with it "blind", and blind only drops the MECHANISM paragraph. The DOMAIN paragraph still names the dataset and the task, and in Tree-Cycles it states the rule outright ("class 1 if and only if it contains at least one cycle"). So a judge that knows the field reconstructs the mechanism from what is left, which is what Claude Fable did on BBBP: 0.47 without any explanation, above the 0.32 the ceiling gives for following the descriptor oracle's rule.
+
+**The condition added.** `opaque` (`probe_common.opaque_domain`) takes the domain out: what the data represents, what the classes mean and the mechanism all go, and only what a solver needs to propose a well-formed edit stays (whether the graph is directed). Checked on the real texts of Tree-Cycles, BBBP and AIDS that no word of the domain survives. The ladder is now full, blind, opaque, and the judge's prior knowledge is the axis.
+
+**Why it matters beyond the probe.** This is the black-box setting the line claims to serve: an oracle whose subject matter is not disclosed, an instance, and what was learned from the two. If the explanation's gain grows as the domain is withdrawn, the probe measures what it says it measures and the result transfers to a domain the reader has never seen, which no amount of model progress takes away. It is also the reader-side counterpart of the difficulty axis of section 18: section 18 makes the graph harder, this makes the reader more ignorant.
+
+**What is queued.** `gpt-oss-20b-opaque`, the same judge and arm as `gpt-oss-20b-blind` (minimized, budget of the record) with `domain: opaque`, over every run and every narrator, so the three conditions are comparable cell by cell.
+
+**What to expect, written before the results.** The gain should be largest here and smallest with the full text, and the control arm should fall in every cell. The risk worth naming: with no domain at all, a narrative written in domain terms ("a polar group near the ring") may be unusable, and then both arms fall and the gain does not appear. That outcome is informative too, and it would say the explanations depend on a shared vocabulary rather than on the structure they describe.

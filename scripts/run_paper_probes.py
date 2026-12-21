@@ -92,8 +92,8 @@ def validate_configuration(configuration, selected):
                                        and (type(budget) is not int or budget < 1)):
                 raise ValueError('budget is a positive integer or "record", and only for Recourse')
             domain = condition.get('domain', 'full')
-            if domain not in ('full', 'blind') or domain != 'full' and name != 'recourse':
-                raise ValueError('domain is "full" or "blind", and "blind" only for Recourse')
+            if domain not in ('full', 'blind', 'opaque') or domain != 'full' and name != 'recourse':
+                raise ValueError('domain is "full", "blind" or "opaque", and only "full" outside Recourse')
             if (ctx, mode, test, budget, domain) in seen or name in ('recourse', 'consistency') and ctx != 'off':
                 raise ValueError('Duplicate condition, or CTX-on for Recourse or Consistency')
             seen.add((ctx, mode, test, budget, domain))

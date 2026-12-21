@@ -962,6 +962,41 @@ class ModelMatrixIntegration(unittest.TestCase):
                 matrix.submit(run)
 
 
+
+class OpaqueDomainTest(unittest.TestCase):
+    """The hardest Recourse condition: the judge is told nothing about the domain."""
+
+    TEXT = ('DOMAIN:\nBBBP is a molecular dataset. Nodes are atoms and edges are bonds. Permeability is '
+            'driven by lipophilicity.\n\nCLASSES:\n0: does not penetrate\n1: penetrates\n\n'
+            'MECHANISM:\nAdding polar groups reduces permeability.\n\n'
+            'CONSTRAINTS:\nThe graph is undirected. Prefer chemically sensible edits.\n\n')
+
+    def test_it_removes_the_domain_and_keeps_the_direction(self):
+        from src.utils.probe_common import blind_domain, opaque_domain
+        opaque = opaque_domain(self.TEXT)
+        for word in ('molecul', 'atom', 'bond', 'bbbp', 'penetrat', 'permeab', 'lipophil', 'polar'):
+            self.assertNotIn(word, opaque.lower(), word)
+        self.assertIn('The graph is undirected.', opaque)
+        self.assertIn('CLASSES:', opaque)
+        # blind only drops the mechanism, so it still names the dataset: that is why opaque exists.
+        self.assertIn('molecular dataset', blind_domain(self.TEXT))
+        self.assertNotIn('Adding polar groups', blind_domain(self.TEXT))
+
+    def test_a_text_without_a_direction_sentence_still_works(self):
+        from src.utils.probe_common import opaque_domain
+        opaque = opaque_domain('DOMAIN:\nSomething.\n\nCLASSES:\n0: a\n1: b\n')
+        self.assertIn('CONSTRAINTS:', opaque)
+        self.assertNotIn('The graph is', opaque)
+
+    def test_opaque_is_refused_outside_recourse(self):
+        from src.utils import probe_inputs
+        self.assertEqual(sorted(probe_inputs.DOMAIN_TEXT), ['blind', 'full', 'opaque'])
+        for probe in ('reconstruction', 'consistency'):
+            with self.assertRaises(ValueError):
+                probe_inputs.run_saved(probe, None, {}, 'off', 'dict', 'transition', True, None, None,
+                                       'target', None, None, None, None, None, False, 'opaque')
+
+
 if __name__ == '__main__':
     result = unittest.main(exit=False)
     if result.result.wasSuccessful() and OPTIONS.demo_output:

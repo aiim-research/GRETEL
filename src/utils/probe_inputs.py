@@ -3,8 +3,11 @@ import json
 
 from src.utils import consistency_probe, reconstruction_probe, reversal_probe, recourse_probe
 from src.utils.probe_graph import restore
-from src.utils.probe_common import blind_domain, counts, check_judge, saved_generation_outcomes, validate_delta
+from src.utils.probe_common import blind_domain, counts, check_judge, opaque_domain, saved_generation_outcomes, validate_delta
 
+# How much of the domain text a Recourse judge receives: all of it, without the mechanism, or nothing
+# about the domain at all (src/utils/probe_common.py).
+DOMAIN_TEXT = {'full': lambda text: text, 'blind': blind_domain, 'opaque': opaque_domain}
 NARRATIVES_STAGE = 'src.evaluation.future.stages.probe_narratives.ProbeNarratives'
 PROBE_PROTOCOL_VERSION = 9  # Consistency prompt refined; narrator asks for the causes the edits support.
 PROBES = ('reconstruction', 'reversal', 'recourse', 'consistency')
@@ -21,8 +24,8 @@ def run_saved(name, judge, saved, context='off', mode='dict', feature_match='tra
     Recourse judge the domain text without its mechanism (probe_common.blind_domain)."""
     if name not in PROBES or context not in ('on', 'off'):
         raise ValueError('Invalid probe or context')
-    if domain not in ('full', 'blind') or domain == 'blind' and name != 'recourse':
-        raise ValueError('domain is "full" or "blind", and "blind" only for Recourse')
+    if domain not in DOMAIN_TEXT or domain != 'full' and name != 'recourse':
+        raise ValueError('domain is "full", "blind" or "opaque", and only "full" outside Recourse')
     if name == 'consistency' and test not in SECOND_DIRECTION:
         raise ValueError('Consistency needs a test: ' + ', '.join(SECOND_DIRECTION))
     if self_evaluation and name != 'consistency':
@@ -94,7 +97,7 @@ def run_saved(name, judge, saved, context='off', mode='dict', feature_match='tra
                 inputs = {'instance': original, 'truth': truth, 'input_label': item['input_label'],
                           'target_label': item['target_label'], 'output': item['direct_output'],
                           'graph_text': item['graph_text'], 'modifications_text': 'ORIGINAL EDITS:\n' + json.dumps(truth),
-                          'domain': blind_domain(saved['domain']) if domain == 'blind' else saved['domain'],
+                          'domain': DOMAIN_TEXT[domain](saved['domain']),
                           'feature_map': saved['feature_map'],
                           'feature_columns': saved.get('feature_columns'), 'atol': saved.get('atol', 0.0),
                           'shown_nodes': item.get('shown_nodes'),

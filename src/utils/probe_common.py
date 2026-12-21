@@ -76,6 +76,25 @@ def blind_domain(text):
     return '\n\n'.join(re.sub(r' [^.]* is driven by [^.]*\.', '', p) for p in paragraphs)
 
 
+def opaque_domain(text):
+    """The domain text with the domain taken out: what the data represents, what the classes mean and the
+    mechanism all go, and only what a solver needs to propose a well-formed edit stays (whether the graph is
+    directed). This is the black-box condition the line claims to serve, an oracle whose subject matter is
+    not disclosed, and the hardest of the three: with it the explanation is the only thing the judge knows
+    about the problem, so neither arm can fall back on what the model already knows about the domain.
+
+    blind_domain is not enough for that. It drops the MECHANISM paragraph, but the DOMAIN paragraph still
+    names the dataset and the task (and in Tree-Cycles it states the rule outright), so a judge that knows
+    the field can reconstruct the mechanism, which is what Claude Fable did on BBBP (EXPERIMENTS.md,
+    section 19)."""
+    sentence = re.search(r'The graph is [^.]*\.', text)
+    return ('DOMAIN:\nThe instances are graphs. What they represent, and what the classifier decides on, are '
+            'not disclosed. Node attributes are numeric descriptors whose meaning is not given.\n\n'
+            'CLASSES:\n0 and 1 are the two classes of an undisclosed classifier.\n\n'
+            'CONSTRAINTS:\n' + (sentence.group(0) + ' ' if sentence else '')
+            + 'Propose only well-formed edits on the graph as given.\n\n')
+
+
 def node_index(value):
     # JSON-quoted indices ("22") name the same node; any other string is rejected.
     if type(value) is str and re.fullmatch('[0-9]+', value):
