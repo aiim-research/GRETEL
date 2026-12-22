@@ -45,7 +45,14 @@ def main():
     parser.add_argument('--against', help='an open judge of the same run, for the same instances')
     parser.add_argument('--output')
     parser.add_argument('--work', help='where the replayed records go (default: a sibling of the run)')
+    parser.add_argument('--online', action='store_true',
+                        help='call the model for what the cache is missing, instead of dropping it. '
+                             'Needs --max-calls: the run is refused if it would ask for more than that, '
+                             'so a new condition cannot spend the subscription by surprise.')
+    parser.add_argument('--max-calls', type=int, help='the most calls --online may make')
     args = parser.parse_args()
+    if args.online and not args.max_calls:
+        parser.error('--online needs --max-calls')
 
     from scripts import paper_probe_matrix as matrix
     from scripts.run_paper_probes import execute, load_dumps
@@ -60,12 +67,26 @@ def main():
     role = copy.deepcopy(config['judge'])
     if not role['class'].endswith('ClaudeCLILLM'):
         raise SystemExit(f'{args.judge} is not a ClaudeCLILLM judge')
-    role['parameters']['offline'] = True          # never call: what is missing is dropped
+    role['parameters']['offline'] = not args.online   # offline drops what is missing instead of calling
     judge = get_instance_kvargs(role['class'], {'context': context, 'local_config': role})
     keep = matrix.source_filter(manifest, entry.get('source_filter'))
     dumps = [dump for dump in load_dumps(run / 'generated' / args.narrator) if keep(dump[1])]
     if not dumps:
         raise SystemExit(f'{args.narrator} has no generated output in {run.name} that this judge evaluates')
+    if args.online:
+        # Recourse asks one call per arm of every first-pass record it can replay, so the ceiling is
+        # known before anything is sent. Refusing above --max-calls keeps a mistyped run from spending.
+        eligible = sum(record.get('input_status', record.get('status')) == 'success'
+                       and (not config['probes']['recourse'].get('arms')
+                            or record.get('arm') in config['probes']['recourse']['arms'])
+                       for _, payload, _ in dumps
+                       for record in payload['data']['counterfactuals'])
+        arms = 2 if config['probes']['recourse'].get('control', True) else 1
+        upper = eligible * arms * len(config['probes']['recourse']['conditions'])
+        print(f'online: at most {upper} calls ({eligible} records x {arms} arms '
+              f"x {len(config['probes']['recourse']['conditions'])} conditions), cap {args.max_calls}", flush=True)
+        if upper > args.max_calls:
+            raise SystemExit(f'refused: {upper} calls is over the cap of {args.max_calls}')
     work = Path(args.work) if args.work else run.parent / (run.name + '-claude-score') / args.judge / args.narrator
     output, _ = execute(judge, dumps, config, context, ['recourse'], work)
 
