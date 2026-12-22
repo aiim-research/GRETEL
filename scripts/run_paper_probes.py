@@ -54,6 +54,8 @@ def condition_tag(condition):
         tag += f'_k-{budget}'
     if condition.get('domain', 'full') != 'full':
         tag += f"_domain-{condition['domain']}"
+    if condition.get('show_cf', True) is False:
+        tag += '_cf-hidden'
     return tag
 
 
@@ -94,9 +96,12 @@ def validate_configuration(configuration, selected):
             domain = condition.get('domain', 'full')
             if domain not in ('full', 'blind', 'opaque') or domain != 'full' and name != 'recourse':
                 raise ValueError('domain is "full", "blind" or "opaque", and only "full" outside Recourse')
-            if (ctx, mode, test, budget, domain) in seen or name in ('recourse', 'consistency') and ctx != 'off':
+            show_cf = condition.get('show_cf', True)
+            if type(show_cf) is not bool or show_cf is False and name != 'recourse':
+                raise ValueError('show_cf is a boolean, and only False for Recourse')
+            if (ctx, mode, test, budget, domain, show_cf) in seen or name in ('recourse', 'consistency') and ctx != 'off':
                 raise ValueError('Duplicate condition, or CTX-on for Recourse or Consistency')
-            seen.add((ctx, mode, test, budget, domain))
+            seen.add((ctx, mode, test, budget, domain, show_cf))
 
 
 def execute(judge, dumps, configuration, context, selected, output_root):
@@ -157,7 +162,8 @@ def execute(judge, dumps, configuration, context, selected, output_root):
                                                              options.get('success', 'target'), options.get('edge_defaults'), preprocess,
                                                              test, budget, options.get('arms'),
                                                              effective.get('self_evaluation') is True,
-                                                             condition.get('domain', 'full'))
+                                                             condition.get('domain', 'full'),
+                                                             condition.get('show_cf', True))
                         except (ValueError, KeyError, TypeError) as exc:
                             records = [{'status': 'input_error', 'error': f'{type(exc).__name__}: {exc}'}
                                        for _ in saved.get('counterfactuals') or [None]]

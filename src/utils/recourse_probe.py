@@ -21,9 +21,14 @@ def edit_count(delta):
     return sum(len(delta.get(key, [])) for key in DELTA_FIELDS)
 
 
-def build_prompt(graph_text, modifications_text, domain, narrative, target_label, budget=None):
+def build_prompt(graph_text, modifications_text, domain, narrative, target_label, budget=None, show_cf=True):
     from src.LLMexplaneability.flip_rate_evaluation import FlipRateEvaluator
-    original = FlipRateEvaluator(graph_text.rstrip() + '\n', modifications_text.rstrip() + '\n', domain.rstrip() + '\n',
+    # show_cf=False hides the original counterfactual's edits. The instruction not to reuse them
+    # stays, so Recourse keeps asking for an alternative route and never collapses into Reconstruction,
+    # but the judge is no longer handed a worked example of the mechanism to copy.
+    original = FlipRateEvaluator(graph_text.rstrip() + '\n',
+                                 (modifications_text.rstrip() + '\n') if show_cf else '',
+                                 domain.rstrip() + '\n',
                                  '' if narrative is None else 'EXPLANATION:\n' + narrative + '\n')
     system, prompt = original.flip_rate_prompt()
     # Keep the task/requirements; replace the old labeled full-vector format.
@@ -33,9 +38,11 @@ def build_prompt(graph_text, modifications_text, domain, narrative, target_label
     system = system.replace('ONE alternative counterfactual edit sets (K={{K}}) that are',
                             'ONE alternative counterfactual edit set' + ('' if budget is None else f' (at most K = {budget} elementary edits)')
                             + ' that is')
-    system = system.replace("**different from the edits in G'**", '**different from the ORIGINAL EDITS**')
+    named = 'the ORIGINAL EDITS' if show_cf else 'the original counterfactual, which is not shown'
+    system = system.replace("**different from the edits in G'**", '**different from ' + named + '**')
     system = system.replace("in the same direction** as G'", 'in the same direction** as the original counterfactual')
-    system = system.replace("the exact edge or feature changes used in G'", 'the exact edge or feature changes listed in ORIGINAL EDITS')
+    system = system.replace("the exact edge or feature changes used in G'",
+                            'the exact edge or feature changes of ' + named)
     if '{{' in system or "G'" in system:
         raise ValueError('Unfilled placeholder or unnamed graph left in the Recourse prompt')
     if narrative is None:
@@ -46,7 +53,7 @@ def build_prompt(graph_text, modifications_text, domain, narrative, target_label
                'features_changed (empty lists when absent). Feature changes are '
                '{"node": id, "feature": name_or_column, "from": old_value, "to": new_value}. '
                'Edges are [u,v]; their direction is that of the factual graph. '
-               'Keep existing nodes. No individual edit may be reused from ORIGINAL EDITS, '
+               'Keep existing nodes. No individual edit may be reused from ' + named + ', '
                'even as part of a larger or smaller proposal. For features this means the '
                'same node, feature column and from/to transition. '
                'Propose exactly one edit set, with no extra text.')
@@ -86,7 +93,7 @@ def _reused_edits(proposal, original, directed, feature_map=None):
 
 
 def run(judge, items, predictor, mode='full', control=True, require_structured=False,
-        success='target', edge_defaults=None, preprocess=None):
+        success='target', edge_defaults=None, preprocess=None, show_cf=True):
     """Each item supplies the factual GraphInstance, true delta, labels, texts,
     domain and feature map, and optionally a budget K: the most elementary edits
     a proposal may make, stated in the prompt of both arms and enforced (a larger
@@ -113,7 +120,7 @@ def run(judge, items, predictor, mode='full', control=True, require_structured=F
             continue
         for arm, narrative in [('with_explanation', text)] + ([('without_explanation', None)] if control else []):
             prompts.append(build_prompt(item['graph_text'], item['modifications_text'], item['domain'], narrative,
-                                        item['target_label'], item.get('budget')))
+                                        item['target_label'], item.get('budget'), show_cf))
             owners.append((i, arm))
     for (index, arm), answer in zip(owners, call_many(judge, prompts)):
         item = items[index]

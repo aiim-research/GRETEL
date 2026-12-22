@@ -16,7 +16,7 @@ SECOND_DIRECTION = {'inversion': 'inverse', 'renaming': 'renamed', 'identity': '
 
 def run_saved(name, judge, saved, context='off', mode='dict', feature_match='transition',
               control=True, predictor=None, dataset=None, success='target', edge_defaults=None, preprocess=None,
-              test=None, budget=None, arms=None, self_evaluation=False, domain='full'):
+              test=None, budget=None, arms=None, self_evaluation=False, domain='full', show_cf=True):
     """One record per first-pass record. ``arms`` limits the probe to records of
     those arms (the others are ``not_applicable``); ``test`` is the Consistency
     test; ``budget`` is Recourse's K, an integer or "record" (the instance's
@@ -26,6 +26,8 @@ def run_saved(name, judge, saved, context='off', mode='dict', feature_match='tra
         raise ValueError('Invalid probe or context')
     if domain not in DOMAIN_TEXT or domain != 'full' and name != 'recourse':
         raise ValueError('domain is "full", "blind" or "opaque", and only "full" outside Recourse')
+    if type(show_cf) is not bool or not show_cf and name != 'recourse':
+        raise ValueError('show_cf is a boolean, and only False for Recourse')
     if name == 'consistency' and test not in SECOND_DIRECTION:
         raise ValueError('Consistency needs a test: ' + ', '.join(SECOND_DIRECTION))
     if self_evaluation and name != 'consistency':
@@ -114,7 +116,8 @@ def run_saved(name, judge, saved, context='off', mode='dict', feature_match='tra
     elif name == 'consistency':
         evaluated = consistency_probe.run(judge, items, test, mode, True)
     else:
-        evaluated = recourse_probe.run(judge, items, predictor, mode, control, True, success, edge_defaults, preprocess)
+        evaluated = recourse_probe.run(judge, items, predictor, mode, control, True, success, edge_defaults,
+                                       preprocess, show_cf)
     if len(evaluated) != len(pending):
         raise RuntimeError('Probe returned a different number of results than inputs')
     for index, result in zip(pending, evaluated):

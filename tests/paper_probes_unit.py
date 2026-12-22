@@ -997,6 +997,77 @@ class OpaqueDomainTest(unittest.TestCase):
                                        'target', None, None, None, None, None, False, 'opaque')
 
 
+class HiddenCounterfactualTest(unittest.TestCase):
+    """show_cf=False stops handing the judge a worked example of the mechanism.
+
+    Both arms were shown the original counterfactual's edits under ORIGINAL EDITS, so the
+    control arm did not propose a counterfactual, it varied one it had been given. Every
+    success of the measured control arms copied the original's edit shape. Hiding it keeps
+    the instruction not to reuse those edits, so Recourse still asks for an alternative
+    route and does not collapse into Reconstruction.
+    """
+
+    GRAPH = 'Nodes: [0, 1, 2]\nEdges [u,v]: [[0, 1]]\n'
+    EDITS = 'ORIGINAL EDITS:\n{"edges_added": [[1, 2]], "edges_removed": [], "features_changed": []}'
+    DOMAIN = 'DOMAIN:\nThe instances are graphs.\n\nCONSTRAINTS:\nThe graph is undirected.\n'
+
+    def build(self, show_cf, narrative=None):
+        from src.utils.recourse_probe import build_prompt
+        return build_prompt(self.GRAPH, self.EDITS, self.DOMAIN, narrative, 1, budget=2, show_cf=show_cf)
+
+    def test_the_shown_condition_still_carries_the_edits(self):
+        system, prompt = self.build(True)
+        self.assertIn('ORIGINAL EDITS', prompt)
+        self.assertIn('[[1, 2]]', prompt)
+        self.assertIn('ORIGINAL EDITS', system)
+
+    def test_hiding_removes_the_edits_from_both_arms(self):
+        for narrative in (None, 'Adding the edge closes a cycle.'):
+            system, prompt = self.build(False, narrative)
+            self.assertNotIn('ORIGINAL EDITS', prompt)
+            self.assertNotIn('[[1, 2]]', prompt)
+            self.assertNotIn('{{', system)
+            self.assertNotIn("G'", system)
+            # the graph under test and the budget stay: Recourse acts on the factual instance
+            self.assertIn('Nodes: [0, 1, 2]', prompt)
+            self.assertIn('TARGET ORACLE CLASS: 1', prompt)
+            self.assertIn('at most 2 elementary edits', prompt)
+
+    def test_hiding_keeps_the_do_not_reuse_instruction(self):
+        system, _ = self.build(False)
+        self.assertIn('Do not reuse', system)
+        self.assertIn('not shown', system)
+
+    def test_the_narrative_is_the_only_difference_between_arms(self):
+        with_system, with_prompt = self.build(False, 'Adding the edge closes a cycle.')
+        without_system, without_prompt = self.build(False)
+        self.assertIn('EXPLANATION:', with_prompt)
+        self.assertNotIn('EXPLANATION:', without_prompt)
+        self.assertEqual(with_prompt.replace('EXPLANATION:\nAdding the edge closes a cycle.\n', ''),
+                         without_prompt)
+
+    def test_hidden_cf_is_refused_outside_recourse(self):
+        from src.utils import probe_inputs
+        for probe in ('reconstruction', 'consistency'):
+            with self.assertRaises(ValueError):
+                probe_inputs.run_saved(probe, None, {}, 'off', 'dict', 'transition', True, None, None,
+                                       'target', None, None, None, None, None, False, 'full', False)
+
+    def test_the_condition_tag_names_it(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('rpp', 'scripts/run_paper_probes.py')
+        rpp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rpp)
+        base = {'context': 'off', 'mode': 'dict', 'budget': 'record'}
+        self.assertEqual(rpp.condition_tag(base), 'ctx-off_mode-dict_k-record')
+        self.assertEqual(rpp.condition_tag({**base, 'show_cf': False}), 'ctx-off_mode-dict_k-record_cf-hidden')
+        self.assertEqual(rpp.condition_tag({**base, 'domain': 'opaque', 'show_cf': False}),
+                         'ctx-off_mode-dict_k-record_domain-opaque_cf-hidden')
+        # the shown and hidden variants are distinct conditions, not duplicates
+        rpp.validate_configuration({'probes': {'recourse': {'conditions': [
+            {**base, 'domain': 'opaque'}, {**base, 'domain': 'opaque', 'show_cf': False}]}}}, ['recourse'])
+
+
 if __name__ == '__main__':
     result = unittest.main(exit=False)
     if result.result.wasSuccessful() and OPTIONS.demo_output:
