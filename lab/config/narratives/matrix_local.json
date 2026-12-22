@@ -776,6 +776,139 @@
           ]
         }
       }
+    },
+    {
+      "id": "gpt-oss-20b-nocf",
+      "family": "gpt-oss",
+      "tier": "s",
+      "gpu_memory_gb": 22,
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "max_new_tokens": 4096,
+        "reasoning_effort": "low"
+      },
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": "record",
+              "show_cf": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gpt-oss-20b-blind-nocf",
+      "family": "gpt-oss",
+      "tier": "s",
+      "gpu_memory_gb": 22,
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "max_new_tokens": 4096,
+        "reasoning_effort": "low"
+      },
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": "record",
+              "domain": "blind",
+              "show_cf": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gpt-oss-20b-sweep-opaque-nocf",
+      "family": "gpt-oss",
+      "tier": "s",
+      "gpu_memory_gb": 22,
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "max_new_tokens": 4096,
+        "reasoning_effort": "low"
+      },
+      "source_filter": [
+        "narr-tcr64_dce_lclsf",
+        "narr-bbbp-desc_dce_lclsf"
+      ],
+      "probes": {
+        "recourse": {
+          "arms": [
+            "minimized"
+          ],
+          "control": true,
+          "success": "target",
+          "preprocess": true,
+          "feature_match": "transition",
+          "conditions": [
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 1,
+              "domain": "opaque",
+              "show_cf": false
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 2,
+              "domain": "opaque",
+              "show_cf": false
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 3,
+              "domain": "opaque",
+              "show_cf": false
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 5,
+              "domain": "opaque",
+              "show_cf": false
+            },
+            {
+              "context": "off",
+              "mode": "dict",
+              "budget": 8,
+              "domain": "opaque",
+              "show_cf": false
+            }
+          ]
+        }
+      }
     }
   ],
   "probes": {
