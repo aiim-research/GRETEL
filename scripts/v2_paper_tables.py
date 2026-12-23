@@ -236,6 +236,27 @@ def main(argv=None):
                 row += [f"{v.get('base_rate', float('nan')):.3f}", f"{fin.get('auc_flip', float('nan')):.3f}",
                         f"{fin.get('skill', float('nan')):+.3f}"]
             md.append("| " + " | ".join(row) + " |")
+    # Step G: the attribute-free selector's checkpoints (same collections, attribute columns dropped), beside the full ones
+    if any((Path(args.pretrained) / f"edge_selector_sel2fm-struct-pre_{c}-f1.json").exists() for c in CELLS):
+        md += ["", "### Selector sin atributos (checkpoints sel2fm-struct-pre)", "",
+               "Las mismas colecciones y la misma validación que la tabla anterior, con el vector de nodo reducido a las siete "
+               "métricas estructurales. AUC de predicción de vuelco en validación, junto a la del checkpoint completo.", "",
+               "| Checkpoint | quitar: AUC completo | quitar: AUC sin atributos | quitar: skill sin atributos | "
+               "añadir: AUC completo | añadir: AUC sin atributos | añadir: skill sin atributos |",
+               "|---|---|---|---|---|---|---|"]
+        for c in CELLS:
+            for f in ("f1", "f2"):
+                ps = Path(args.pretrained) / f"edge_selector_sel2fm-struct-pre_{c}-{f}.json"
+                pf = Path(args.pretrained) / f"edge_selector_sel2fm-pre_{c}-{f}.json"
+                if not (ps.exists() and pf.exists()):
+                    continue
+                ds, df_ = json.loads(ps.read_text()), json.loads(pf.read_text())
+                row = [f"{c}-{f}"]
+                for m in ("remove", "add"):
+                    full = df_["modes"].get(m, {}).get("final", {}); st = ds["modes"].get(m, {}).get("final", {})
+                    row += [f"{full.get('auc_flip', float('nan')):.3f}", f"{st.get('auc_flip', float('nan')):.3f}",
+                            f"{st.get('skill', float('nan')):+.3f}"]
+                md.append("| " + " | ".join(row) + " |")
     seeds = {(n, k): {c: data[c][n] if k == 0 else load(results, f"v2-{c}-sel_{sc}-s{k}") for c in CELLS}
              for n, sc in SEEDS for k in (0, 1, 2)}     # seed 0 is the fleet's run, with the RERUN folds
     if any(seeds[(n, k)][c] for n, _ in SEEDS for k in (1, 2) for c in CELLS):
